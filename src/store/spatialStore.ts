@@ -3,6 +3,7 @@ import type { CardiacAudioPlayer } from '../audio';
 import { locationsRecord, spatialConfig as defaultSpatialConfig } from '../data';
 import {
   SpatialConfigSchema,
+  type Location,
   type LocationId,
   type SpatialAcoustics,
   type SpatialConfig,
@@ -15,6 +16,7 @@ import {
 } from '../engine/spatial';
 
 export type {
+  Location,
   LocationId,
   SpatialAcoustics,
   SpatialConfig,
@@ -22,6 +24,8 @@ export type {
   SpatialAuscultationResult,
   Vector3Tuple,
 };
+
+export const SPATIAL_LOCATIONS: Readonly<Record<LocationId, Location>> = locationsRecord;
 
 export interface SpatialState {
   config: SpatialConfig;
@@ -39,19 +43,40 @@ export interface SpatialState {
 }
 
 let activePlayer: CardiacAudioPlayer | null = null;
+let spatialAudioEnabled = true;
 
 export function setSpatialPlayerInstance(player: CardiacAudioPlayer | null): void {
   activePlayer = player;
 }
 
-function syncPlayer(result: SpatialAuscultationResult): void {
-  if (!activePlayer) return;
-  activePlayer.setLocation(result.effectiveLocation);
-  activePlayer.setSpatialParameters({
+export function applySpatialToPlayer(
+  player: CardiacAudioPlayer | null,
+  result: SpatialAuscultationResult,
+  enabled = true,
+): void {
+  if (!player) return;
+  if (!enabled) {
+    player.setLocation(undefined);
+    player.setSpatialParameters({ gain: 1, lowpassHz: 20000, pan: 0 });
+    return;
+  }
+  player.setLocation(result.effectiveLocation);
+  player.setSpatialParameters({
     gain: result.spatialGain,
     lowpassHz: result.tissueLowpassHz,
     pan: result.stereoPan,
   });
+}
+
+export function setSpatialAudioEnabled(enabled: boolean): void {
+  spatialAudioEnabled = enabled;
+  applySpatialToPlayer(activePlayer, useSpatialStore.getState().spatialResult, enabled);
+}
+
+function syncPlayer(result: SpatialAuscultationResult): void {
+  if (spatialAudioEnabled) {
+    applySpatialToPlayer(activePlayer, result, true);
+  }
 }
 
 const initialPos: Vector3Tuple = defaultSpatialConfig.landmarks[0]?.position ?? [0, 1.4, 0.25];
