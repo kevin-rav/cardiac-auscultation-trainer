@@ -1,11 +1,15 @@
-import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
-import { locationsRecord } from '@/data';
-import { downloadTextFile } from '@/lib/downloadFile';
-import { useSpatialStore, type LocationId } from '../../store';
+import {
+  SPATIAL_LOCATIONS,
+  useSpatialStore,
+  type LocationId,
+  type Vector3Tuple,
+} from '../../store';
+import { LABEL_CLASS } from './fieldStyles';
+import { SchemaJsonCard } from './SchemaJsonCard';
 
 const VALVE_IDS: readonly LocationId[] = ['aortic', 'pulmonic', 'tricuspid', 'mitral'];
 
@@ -24,7 +28,6 @@ interface SliderDef {
   max: number;
   step: number;
   testId: string;
-  presets: readonly { label: string; value: number }[];
 }
 
 const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
@@ -37,11 +40,6 @@ const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
     max: 0.6,
     step: 0.01,
     testId: 'slider-sigma',
-    presets: [
-      { label: '0.12', value: 0.12 },
-      { label: '0.16 (Default)', value: 0.16 },
-      { label: '0.28', value: 0.28 },
-    ],
   },
   {
     key: 'falloffHalfDist',
@@ -52,11 +50,6 @@ const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
     max: 1.0,
     step: 0.05,
     testId: 'slider-falloff',
-    presets: [
-      { label: '0.20m', value: 0.2 },
-      { label: '0.35m (Default)', value: 0.35 },
-      { label: '0.55m', value: 0.55 },
-    ],
   },
   {
     key: 'maxFilterHz',
@@ -67,26 +60,16 @@ const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
     max: 8000,
     step: 100,
     testId: 'slider-maxfilter',
-    presets: [
-      { label: '2,800 Hz', value: 2800 },
-      { label: '3,800 Hz (Default)', value: 3800 },
-      { label: '5,000 Hz', value: 5000 },
-    ],
   },
   {
     key: 'minFilterHz',
-    label: 'Min Lowpass Frequency (Duffled)',
+    label: 'Min Lowpass Frequency (Muffled)',
     badge: (v) => `${String(Math.round(v))} Hz`,
     description: 'Acoustic absorption cutoff far from valve sites.',
     min: 100,
     max: 1000,
     step: 20,
     testId: 'slider-minfilter',
-    presets: [
-      { label: '200 Hz', value: 200 },
-      { label: '320 Hz (Default)', value: 320 },
-      { label: '500 Hz', value: 500 },
-    ],
   },
   {
     key: 'filterRollOffDist',
@@ -97,11 +80,6 @@ const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
     max: 0.8,
     step: 0.05,
     testId: 'slider-rolloff',
-    presets: [
-      { label: '0.20m', value: 0.2 },
-      { label: '0.30m (Default)', value: 0.3 },
-      { label: '0.45m', value: 0.45 },
-    ],
   },
   {
     key: 'stereoPanScale',
@@ -112,66 +90,69 @@ const ACOUSTIC_SLIDERS: readonly SliderDef[] = [
     max: 1.5,
     step: 0.05,
     testId: 'slider-pan',
-    presets: [
-      { label: 'Disabled', value: 0 },
-      { label: '80% (Default)', value: 0.8 },
-      { label: '120%', value: 1.2 },
-    ],
   },
 ];
 
+const POSITION_AXES: readonly {
+  index: 0 | 1 | 2;
+  label: string;
+  min: number;
+  max: number;
+  testId: string;
+}[] = [
+  { index: 0, label: 'X (Left/Right)', min: -0.6, max: 0.6, testId: 'pos-x-slider' },
+  { index: 1, label: 'Y (Vertical)', min: 0.7, max: 1.8, testId: 'pos-y-slider' },
+  { index: 2, label: 'Z (Depth)', min: 0.0, max: 0.5, testId: 'pos-z-slider' },
+];
+
+function formatPanLabel(pan: number): string {
+  if (Math.abs(pan) < 0.005) return '0 (Center)';
+  return pan < 0 ? `${String(pan)} (L)` : `+${String(pan)} (R)`;
+}
+
 export function SpatialTunerPanel() {
   const config = useSpatialStore((s) => s.config);
+  const stethoscopePosition = useSpatialStore((s) => s.stethoscopePosition);
   const spatialResult = useSpatialStore((s) => s.spatialResult);
   const selectedLandmarkId = useSpatialStore((s) => s.selectedLandmarkId);
   const validationError = useSpatialStore((s) => s.validationError);
 
   const setAcousticParam = useSpatialStore((s) => s.setAcousticParam);
+  const setStethoscopePosition = useSpatialStore((s) => s.setStethoscopePosition);
   const selectAuditionValve = useSpatialStore((s) => s.selectAuditionValve);
   const resetToDefaults = useSpatialStore((s) => s.resetToDefaults);
   const exportJson = useSpatialStore((s) => s.exportJson);
   const importJson = useSpatialStore((s) => s.importJson);
 
-  const [copied, setCopied] = useState(false);
-  const [showImportArea, setShowImportArea] = useState(false);
-  const [importText, setImportText] = useState('');
-
-  const handleCopy = () => {
-    void navigator.clipboard.writeText(exportJson());
-    setCopied(true);
-    setTimeout(() => {
-      setCopied(false);
-    }, 1500);
-  };
-
-  const handleImport = () => {
-    if (importJson(importText)) {
-      setShowImportArea(false);
-      setImportText('');
-    }
+  const updateAxis = (axis: 0 | 1 | 2, val: number) => {
+    const next: Vector3Tuple = [
+      axis === 0 ? val : stethoscopePosition[0],
+      axis === 1 ? val : stethoscopePosition[1],
+      axis === 2 ? val : stethoscopePosition[2],
+    ];
+    setStethoscopePosition(next);
   };
 
   return (
     <div className="flex flex-col gap-6">
-      {/* 1. Valve Landmark Audition */}
       <Card>
         <CardHeader>
           <CardTitle>
             <h2 className="text-lg font-semibold text-card-foreground">Valve Landmark Audition</h2>
           </CardTitle>
           <CardDescription>
-            Quickly audition standard clinical auscultation landmarks and observe real-time spatial
-            physics.
+            Snap to clinical landmarks or move the 3D stethoscope probe across the chest wall.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {VALVE_IDS.map((id) => {
-              const loc = locationsRecord[id];
+              const loc = SPATIAL_LOCATIONS[id];
               const isSelected = selectedLandmarkId === id;
               return (
                 <Button
                   key={id}
+                  type="button"
                   variant={isSelected ? 'default' : 'outline'}
                   className="flex h-auto flex-col items-start gap-1 p-3 text-left"
                   onClick={() => {
@@ -179,9 +160,37 @@ export function SpatialTunerPanel() {
                   }}
                   data-testid={`audition-valve-${id}`}
                 >
-                  <span className="font-semibold text-sm">{loc.label}</span>
-                  <span className="text-xs text-muted-foreground">{loc.landmark}</span>
+                  <span className="text-sm font-semibold">{loc.label}</span>
+                  <span className="text-xs opacity-80">{loc.landmark}</span>
                 </Button>
+              );
+            })}
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/20 p-3 sm:grid-cols-3">
+            {POSITION_AXES.map((axis) => {
+              const val = stethoscopePosition[axis.index];
+              return (
+                <div key={axis.label} className="flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className={LABEL_CLASS}>{axis.label}</span>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {val.toFixed(3)}
+                    </span>
+                  </div>
+                  <Slider
+                    min={axis.min}
+                    max={axis.max}
+                    step={0.01}
+                    value={[val]}
+                    onValueChange={(vals) => {
+                      const v = vals[0];
+                      if (v !== undefined) updateAxis(axis.index, v);
+                    }}
+                    aria-label={`Stethoscope ${axis.label}`}
+                    data-testid={axis.testId}
+                  />
+                </div>
               );
             })}
           </div>
@@ -189,7 +198,6 @@ export function SpatialTunerPanel() {
       </Card>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* 2. Acoustic Propagation Controls */}
         <Card>
           <CardHeader>
             <CardTitle>
@@ -207,12 +215,10 @@ export function SpatialTunerPanel() {
               return (
                 <div
                   key={slider.key}
-                  className="flex flex-col gap-2 rounded-lg border border-border p-3.5 bg-muted/20"
+                  className="flex flex-col gap-2 rounded-lg border border-border bg-muted/20 p-3.5"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                      {slider.label}:
-                    </span>
+                    <span className={LABEL_CLASS}>{slider.label}</span>
                     <Badge variant="default">{slider.badge(val)}</Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">{slider.description}</p>
@@ -228,29 +234,12 @@ export function SpatialTunerPanel() {
                     className="py-1"
                     data-testid={slider.testId}
                   />
-                  <div className="flex items-center gap-1.5 pt-1">
-                    <span className="text-[11px] text-muted-foreground mr-1">Presets:</span>
-                    {slider.presets.map((preset) => (
-                      <Button
-                        key={preset.value}
-                        variant={val === preset.value ? 'default' : 'outline'}
-                        size="sm"
-                        className="h-6 px-2 text-[11px]"
-                        onClick={() => {
-                          setAcousticParam(slider.key, preset.value);
-                        }}
-                      >
-                        {preset.label}
-                      </Button>
-                    ))}
-                  </div>
                 </div>
               );
             })}
           </CardContent>
         </Card>
 
-        {/* 3. Live Auscultation Telemetry & Schema Manager */}
         <div className="flex flex-col gap-6">
           <Card>
             <CardHeader>
@@ -265,49 +254,40 @@ export function SpatialTunerPanel() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-lg border border-border p-3 bg-muted/20">
-                  <span className="text-xs font-semibold text-muted-foreground">
-                    Nearest Valve:
-                  </span>
-                  <div className="text-sm font-bold capitalize mt-0.5">
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
+                  <span className="text-xs font-semibold text-muted-foreground">Nearest Valve</span>
+                  <div className="mt-0.5 text-sm font-bold capitalize">
                     {spatialResult.nearestValveId}
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
+                  <div className="mt-0.5 text-xs text-muted-foreground">
                     Distance: {spatialResult.nearestValveDistance} units
                   </div>
                 </div>
-                <div className="rounded-lg border border-border p-3 bg-muted/20">
+                <div className="rounded-lg border border-border bg-muted/20 p-3">
                   <span className="text-xs font-semibold text-muted-foreground">
-                    Spatial Gain &amp; Pan:
+                    Spatial Gain &amp; Pan
                   </span>
-                  <div className="text-sm font-bold mt-0.5">
+                  <div className="mt-0.5 text-sm font-bold">
                     {Math.round(spatialResult.spatialGain * 100)}%
                   </div>
-                  <div className="text-xs text-muted-foreground mt-0.5">
-                    Pan:{' '}
-                    {spatialResult.stereoPan > 0
-                      ? `+${String(spatialResult.stereoPan)} (L)`
-                      : `${String(spatialResult.stereoPan)} (R)`}
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    Pan: {formatPanLabel(spatialResult.stereoPan)}
                   </div>
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Tissue Absorption Cutoff:
-                </span>
-                <div className="text-sm font-mono font-bold mt-1 text-primary">
+                <span className={LABEL_CLASS}>Tissue Absorption Cutoff</span>
+                <div className="mt-1 font-mono text-sm font-bold text-primary">
                   {spatialResult.tissueLowpassHz.toLocaleString()} Hz
                 </div>
               </div>
 
               <div>
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Proximity Weight Distribution:
-                </span>
+                <span className={LABEL_CLASS}>Proximity Weight Distribution</span>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
                   {VALVE_IDS.map((id) => (
-                    <div key={id} className="rounded border border-border p-2 bg-muted/30">
+                    <div key={id} className="rounded border border-border bg-muted/30 p-2">
                       <span className="capitalize text-muted-foreground">{id}: </span>
                       <span className="font-mono font-semibold">
                         {Math.round(spatialResult.valveWeights[id] * 100)}%
@@ -319,99 +299,28 @@ export function SpatialTunerPanel() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h3 className="text-base font-semibold text-card-foreground">
-                  Spatial Schema &amp; Configuration
-                </h3>
-              </CardTitle>
-              <CardDescription>
-                Export and import schema configurations for curriculum distribution.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              {validationError && (
-                <div
-                  className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-xs text-destructive"
-                  data-testid="spatial-validation-error"
-                >
-                  <strong>Schema Error:</strong> {validationError}
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleCopy}
-                  data-testid="copy-spatial-schema-btn"
-                >
-                  {copied ? 'Copied!' : 'Copy Spatial Schema'}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    downloadTextFile('spatial.json', exportJson());
-                  }}
-                  data-testid="download-spatial-json-btn"
-                >
-                  Download spatial.json
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setShowImportArea(!showImportArea);
-                  }}
-                  data-testid="toggle-import-spatial-btn"
-                >
-                  {showImportArea ? 'Hide Import' : 'Import JSON'}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-foreground ml-auto"
-                  onClick={resetToDefaults}
-                  data-testid="reset-spatial-defaults-btn"
-                >
-                  Reset Defaults
-                </Button>
-              </div>
-
-              {showImportArea && (
-                <div className="flex flex-col gap-2 pt-2 border-t border-border">
-                  <textarea
-                    className="w-full h-32 rounded-md border border-input bg-background p-2 text-xs font-mono"
-                    placeholder="Paste valid SpatialConfig JSON here..."
-                    value={importText}
-                    onChange={(e) => {
-                      setImportText(e.target.value);
-                    }}
-                    data-testid="import-spatial-textarea"
-                  />
-                  <Button
-                    size="sm"
-                    onClick={handleImport}
-                    disabled={!importText.trim()}
-                    data-testid="apply-import-spatial-btn"
-                  >
-                    Validate &amp; Apply Spatial Schema
-                  </Button>
-                </div>
-              )}
-
-              <div className="flex flex-col gap-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  Active Schema JSON:
-                </span>
-                <pre className="max-h-48 overflow-y-auto rounded-md border border-border bg-muted/40 p-3 text-[11px] font-mono text-muted-foreground">
-                  {exportJson()}
-                </pre>
-              </div>
-            </CardContent>
-          </Card>
+          <SchemaJsonCard
+            title="Spatial Schema & Configuration"
+            description="Export and import schema configurations for curriculum distribution."
+            fileName="spatial.json"
+            json={exportJson()}
+            validationError={validationError}
+            onImport={importJson}
+            onReset={resetToDefaults}
+            importPlaceholder="Paste valid SpatialConfig JSON here..."
+            previewLabel="Active Schema JSON"
+            copyLabel="Copy Spatial Schema"
+            downloadLabel="Download spatial.json"
+            testIds={{
+              error: 'spatial-validation-error',
+              copy: 'copy-spatial-schema-btn',
+              download: 'download-spatial-json-btn',
+              toggleImport: 'toggle-import-spatial-btn',
+              textarea: 'import-spatial-textarea',
+              applyImport: 'apply-import-spatial-btn',
+              reset: 'reset-spatial-defaults-btn',
+            }}
+          />
         </div>
       </div>
     </div>
