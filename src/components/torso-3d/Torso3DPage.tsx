@@ -1,4 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  Hexagon,
+  Info,
+  Lock,
+  MapPin,
+  Moon,
+  Pause,
+  Play,
+  RefreshCw,
+  RotateCcw,
+  Stethoscope,
+  Sun,
+  Unlock,
+  X,
+} from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { TORSO_SOUND_SETS, useTorsoAudioStore } from '@/store';
 import { DEFAULT_MODEL_URL, Torso3DViewer } from '../../../test-3d/test-3d';
 import type {
@@ -13,7 +32,6 @@ const AUSCULTATION_CONTROLS: readonly {
   title: string;
   buttonTitle: string;
   ariaLabel: string;
-  color: string;
   dotClass: string;
 }[] = [
   {
@@ -22,7 +40,6 @@ const AUSCULTATION_CONTROLS: readonly {
     title: 'Select Aortic Area',
     buttonTitle: 'Aortic Point: 2nd ICS, Right Sternal Border',
     ariaLabel: 'Select Aortic Auscultation Area',
-    color: '#ef4444',
     dotClass: 'bg-red-500',
   },
   {
@@ -31,7 +48,6 @@ const AUSCULTATION_CONTROLS: readonly {
     title: 'Select Pulmonic Area',
     buttonTitle: 'Pulmonic Point: 2nd ICS, Left Sternal Border',
     ariaLabel: 'Select Pulmonic Auscultation Area',
-    color: '#3b82f6',
     dotClass: 'bg-blue-500',
   },
   {
@@ -40,7 +56,6 @@ const AUSCULTATION_CONTROLS: readonly {
     title: 'Select Tricuspid Area',
     buttonTitle: 'Tricuspid Point: 4th-5th ICS, Left Lower Sternal Border',
     ariaLabel: 'Select Tricuspid Auscultation Area',
-    color: '#10b981',
     dotClass: 'bg-emerald-500',
   },
   {
@@ -49,13 +64,12 @@ const AUSCULTATION_CONTROLS: readonly {
     title: 'Select Mitral Area',
     buttonTitle: 'Mitral Point: 5th ICS, Left Midclavicular Line (Apex)',
     ariaLabel: 'Select Mitral Auscultation Area',
-    color: '#a855f7',
     dotClass: 'bg-purple-500',
   },
 ];
 
-const GLASS_PANEL_CLASS =
-  'pointer-events-auto border border-border bg-card/85 text-card-foreground shadow-lg backdrop-blur-md transition-all';
+const GLASS_CARD_CLASS =
+  'pointer-events-auto border-border bg-card/85 text-card-foreground shadow-lg backdrop-blur-md transition-all';
 
 export function Torso3DPage() {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -276,16 +290,18 @@ export function Torso3DPage() {
       {/* Floating Audio Auscultation Control Bar */}
       <div className="pointer-events-none absolute inset-x-2 top-2 z-50 flex justify-center md:inset-x-4 md:top-4">
         <div
-          className={`${GLASS_PANEL_CLASS} flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl px-3 py-1.5 md:flex-nowrap md:gap-3 md:rounded-full md:px-3.5`}
+          className={`${GLASS_CARD_CLASS} flex max-w-full flex-wrap items-center justify-center gap-2 rounded-xl border px-3 py-1.5 md:flex-nowrap md:gap-3 md:rounded-full md:px-3.5`}
           role="region"
           aria-label="Cardiac Auscultation Controls"
         >
-          <button
+          <Button
             type="button"
-            className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition-all ${
+            size="sm"
+            variant="outline"
+            className={`rounded-full font-bold ${
               isPlaying
-                ? 'border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.35)]'
-                : 'border-red-500/40 bg-red-500/15 text-red-500 hover:-translate-y-0.5 hover:bg-red-500/25'
+                ? 'border-emerald-500 bg-emerald-500/20 text-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.35)] hover:bg-emerald-500/30 hover:text-emerald-500'
+                : 'border-red-500/40 bg-red-500/15 text-red-500 hover:bg-red-500/25 hover:text-red-500'
             }`}
             title="Start/Stop Heartbeat Auscultation (Space or S)"
             aria-pressed={isPlaying}
@@ -293,9 +309,9 @@ export function Torso3DPage() {
               void togglePlayback();
             }}
           >
-            <span>{isPlaying ? '⏸' : '▶'}</span>
+            {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
             <span>{isPlaying ? 'Pause' : 'Auscultate'}</span>
-          </button>
+          </Button>
 
           <div className="hidden h-5 w-px bg-border sm:block" />
 
@@ -308,7 +324,7 @@ export function Torso3DPage() {
             </label>
             <select
               id="torso-select-condition"
-              className="max-w-36 cursor-pointer rounded-md border border-border bg-background/80 px-2 py-1 text-xs font-semibold text-foreground outline-none focus:border-red-500 md:max-w-44"
+              className="h-7 max-w-36 cursor-pointer rounded-md border border-input bg-background/80 px-2 text-xs font-semibold text-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50 md:max-w-44"
               title="Select Cardiac Pathology Sound Set"
               value={soundSetId}
               onChange={(e) => {
@@ -339,7 +355,7 @@ export function Torso3DPage() {
               max={160}
               value={bpm}
               step={1}
-              className="h-1 w-14 cursor-pointer accent-red-500 md:w-16"
+              className="h-1 w-14 cursor-pointer accent-primary md:w-16"
               onChange={(e) => {
                 setBpm(Number(e.target.value));
               }}
@@ -363,7 +379,7 @@ export function Torso3DPage() {
               max={100}
               value={volume}
               step={1}
-              className="h-1 w-14 cursor-pointer accent-red-500 md:w-16"
+              className="h-1 w-14 cursor-pointer accent-primary md:w-16"
               onChange={(e) => {
                 setVolume(Number(e.target.value));
               }}
@@ -380,22 +396,22 @@ export function Torso3DPage() {
         aria-label="3D Anatomical Torso Canvas"
       >
         {!isLoaded && (
-          <div
-            className={`${GLASS_PANEL_CLASS} absolute top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3.5 rounded-2xl px-9 py-7 text-center`}
+          <Card
+            className={`${GLASS_CARD_CLASS} absolute top-1/2 left-1/2 z-50 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3.5 px-9 py-7 text-center`}
           >
             {loadError ? (
               <>
-                <div className="font-bold text-red-500">Error Loading Model</div>
+                <div className="font-bold text-destructive">Error Loading Model</div>
                 <div className="text-xs text-muted-foreground">{loadError}</div>
               </>
             ) : (
               <>
-                <div className="h-12 w-12 animate-spin rounded-full border-4 border-border border-t-red-500" />
+                <div className="h-12 w-12 animate-spin rounded-full border-4 border-border border-t-primary" />
                 <div className="text-sm font-semibold">Loading 3D Auscultation Torso...</div>
                 <div className="text-xs text-muted-foreground">{loadingProgress}%</div>
               </>
             )}
-          </div>
+          </Card>
         )}
 
         {/* 2D Overlay Auscultation Buttons (Projected from 3D Anchors) */}
@@ -445,8 +461,8 @@ export function Torso3DPage() {
 
       {/* Clinical Information Card */}
       {infoCardOpen && (
-        <aside
-          className={`${GLASS_PANEL_CLASS} absolute right-2 bottom-24 z-40 rounded-xl md:right-4 md:bottom-20 ${
+        <Card
+          className={`${GLASS_CARD_CLASS} absolute right-2 bottom-24 z-40 gap-0 md:right-4 md:bottom-20 ${
             infoCardCollapsed
               ? 'w-auto max-w-[min(260px,calc(100vw-2rem))] px-2.5 py-1.5'
               : 'w-72 max-w-[calc(100vw-2rem)] px-3.5 py-2.5'
@@ -466,19 +482,18 @@ export function Torso3DPage() {
               <span className="text-xs font-bold tracking-tight whitespace-nowrap">
                 {selectedPoint?.name ?? 'Aortic Area'}
               </span>
-              <span
-                className="rounded-full px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-white"
+              <Badge
+                className="border-transparent px-1.5 py-0 text-[10px] font-bold text-white"
                 style={{ backgroundColor: selectedPoint?.color ?? '#ef4444' }}
               >
                 {selectedPoint ? selectedPoint.id.toUpperCase() : 'Aortic'}
-              </span>
+              </Badge>
             </div>
             <div className="info-card-actions flex items-center gap-0.5">
-              <button
+              <Button
                 type="button"
-                className={`inline-flex cursor-pointer items-center justify-center rounded px-1 py-0.5 text-sm text-muted-foreground transition-all hover:bg-accent hover:text-foreground ${
-                  infoCardCollapsed ? '-rotate-90' : ''
-                }`}
+                variant="ghost"
+                size="icon-xs"
                 title="Minimize/Expand Info"
                 aria-label="Toggle Clinical Details"
                 onClick={(e) => {
@@ -486,11 +501,16 @@ export function Torso3DPage() {
                   setInfoCardCollapsed((prev) => !prev);
                 }}
               >
-                ▾
-              </button>
-              <button
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${
+                    infoCardCollapsed ? '-rotate-90' : ''
+                  }`}
+                />
+              </Button>
+              <Button
                 type="button"
-                className="inline-flex cursor-pointer items-center justify-center rounded px-1 py-0.5 text-sm text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
+                variant="ghost"
+                size="icon-xs"
                 title="Close Info Card"
                 aria-label="Close Clinical Details"
                 onClick={(e) => {
@@ -498,8 +518,8 @@ export function Torso3DPage() {
                   setInfoCardOpen(false);
                 }}
               >
-                ✕
-              </button>
+                <X className="size-3.5" />
+              </Button>
             </div>
           </div>
           {!infoCardCollapsed && (
@@ -540,13 +560,13 @@ export function Torso3DPage() {
               </div>
             </div>
           )}
-        </aside>
+        </Card>
       )}
 
       {/* Stethoscope & Coordinates HUD */}
       {pinData && (
-        <div
-          className={`${GLASS_PANEL_CLASS} absolute top-28 left-2 z-40 rounded-xl md:top-20 md:left-4 ${
+        <Card
+          className={`${GLASS_CARD_CLASS} absolute top-28 left-2 z-40 gap-0 md:top-20 md:left-4 ${
             pinHudCollapsed
               ? 'w-auto max-w-[min(260px,calc(100vw-2rem))] px-2.5 py-1.5'
               : 'w-72 max-w-[calc(100vw-2rem)] px-3 py-2'
@@ -568,17 +588,16 @@ export function Torso3DPage() {
                 Stethoscope
               </span>
               {spatialMetrics && (
-                <span className="rounded-full bg-red-500/15 px-1.5 py-0.5 text-[10px] font-bold whitespace-nowrap text-red-500">
+                <Badge variant="secondary" className="px-1.5 py-0 text-[10px] font-bold">
                   {spatialMetrics.nearestValveLabel} {spatialMetrics.nearestPct}%
-                </span>
+                </Badge>
               )}
             </div>
             <div className="pin-hud-actions flex items-center gap-0.5">
-              <button
+              <Button
                 type="button"
-                className={`inline-flex cursor-pointer items-center justify-center rounded px-1 py-0.5 text-sm text-muted-foreground transition-all hover:bg-accent hover:text-foreground ${
-                  pinHudCollapsed ? '-rotate-90' : ''
-                }`}
+                variant="ghost"
+                size="icon-xs"
                 title="Minimize/Expand HUD"
                 aria-label="Toggle Auscultation Details"
                 onClick={(e) => {
@@ -586,17 +605,20 @@ export function Torso3DPage() {
                   setPinHudCollapsed((prev) => !prev);
                 }}
               >
-                ▾
-              </button>
-              <button
+                <ChevronDown
+                  className={`size-3.5 transition-transform ${pinHudCollapsed ? '-rotate-90' : ''}`}
+                />
+              </Button>
+              <Button
                 type="button"
-                className="inline-flex cursor-pointer items-center justify-center rounded px-1 py-0.5 text-xs text-muted-foreground transition-all hover:bg-accent hover:text-foreground"
+                variant="ghost"
+                size="icon-xs"
                 title="Clear Pin (C)"
                 aria-label="Clear dropped pin"
                 onClick={handleClearPin}
               >
-                ✕
-              </button>
+                <X className="size-3.5" />
+              </Button>
             </div>
           </div>
           {!pinHudCollapsed && (
@@ -645,39 +667,35 @@ export function Torso3DPage() {
                   [{pinData.modelPosition.join(', ')}]
                 </code>
               </div>
-              <button
+              <Button
                 type="button"
-                className={`mt-0.5 flex cursor-pointer items-center justify-center rounded-md border px-2 py-1 text-[11px] font-semibold transition-all ${
-                  copied
-                    ? 'border-transparent bg-emerald-500 text-white'
-                    : 'border-border bg-muted/60 text-foreground hover:bg-accent'
-                }`}
+                variant={copied ? 'default' : 'outline'}
+                size="xs"
+                className="mt-0.5 w-full"
                 onClick={handleCopyCoords}
               >
                 {copied ? 'Copied!' : 'Copy Model Coordinates'}
-              </button>
+              </Button>
             </div>
           )}
-        </div>
+        </Card>
       )}
 
       {/* Interactive Controls Dock */}
       <nav
-        className={`${GLASS_PANEL_CLASS} absolute bottom-2.5 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 overflow-x-auto rounded-2xl px-2.5 py-1.5 md:bottom-6 md:max-w-[calc(100vw-2rem)] md:flex-nowrap md:gap-3 md:rounded-full md:px-4 md:py-2.5`}
+        className={`${GLASS_CARD_CLASS} absolute bottom-2.5 left-1/2 z-50 flex max-w-[calc(100vw-1rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 overflow-x-auto rounded-2xl border px-2.5 py-1.5 md:bottom-6 md:max-w-[calc(100vw-2rem)] md:flex-nowrap md:gap-3 md:rounded-full md:px-4 md:py-2`}
         aria-label="Viewer Controls"
       >
         <div className="flex items-center gap-1 border-r border-border pr-2 md:gap-1.5 md:pr-3">
           {AUSCULTATION_CONTROLS.map((pt) => {
             const isActive = activePointId === pt.id;
             return (
-              <button
+              <Button
                 key={pt.id}
                 type="button"
-                className={`flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-[11px] font-semibold whitespace-nowrap transition-all md:px-3 md:py-1.5 md:text-xs ${
-                  isActive
-                    ? 'bg-foreground font-bold text-background'
-                    : 'bg-muted/60 text-foreground hover:bg-accent'
-                }`}
+                variant={isActive ? 'default' : 'secondary'}
+                size="xs"
+                className="rounded-full"
                 aria-pressed={isActive}
                 title={pt.title}
                 onClick={() => {
@@ -686,69 +704,63 @@ export function Torso3DPage() {
               >
                 <span className={`h-2 w-2 rounded-full ${pt.dotClass}`} />
                 <span>{pt.label}</span>
-              </button>
+              </Button>
             );
           })}
         </div>
 
         <div className="flex items-center gap-1 md:gap-1.5">
-          <button
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              isPinDropEnabled
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={isPinDropEnabled ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Pin Drop Mode (Click model to drop red pin)"
             aria-label="Toggle Pin Drop"
             onClick={handleTogglePinDrop}
           >
-            📍
-          </button>
-          <button
+            <MapPin className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              isStethoscopeEnabled
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={isStethoscopeEnabled ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Stethoscope Mode: Drag across chest to listen live (L)"
             aria-label="Toggle Stethoscope Drag Mode"
             onClick={handleToggleStethoscope}
           >
-            🩺
-          </button>
-          <button
+            <Stethoscope className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              infoCardOpen && !infoCardCollapsed
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={infoCardOpen && !infoCardCollapsed ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Clinical Information (I)"
             aria-label="Toggle Clinical Information"
             onClick={handleToggleInfoDock}
           >
-            ℹ️
-          </button>
-          <button
+            <Info className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-sm text-foreground transition-all hover:-translate-y-0.5 hover:bg-accent md:h-9 md:w-9 md:text-base"
+            variant="ghost"
+            size="icon-sm"
+            className="rounded-full"
             title="Reset View Angle"
             aria-label="Reset Camera View"
             onClick={() => {
               viewerRef.current?.resetCamera();
             }}
           >
-            ↻
-          </button>
-          <button
+            <RotateCcw className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              isAutoRotate
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={isAutoRotate ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Auto-Rotation"
             aria-label="Toggle Auto Rotate"
             onClick={() => {
@@ -756,15 +768,13 @@ export function Torso3DPage() {
               if (viewer) setIsAutoRotate(viewer.toggleAutoRotate());
             }}
           >
-            ⟳
-          </button>
-          <button
+            <RefreshCw className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              isRotationLocked
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={isRotationLocked ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Anatomical View Lock"
             aria-label="Lock Rotation to Front"
             onClick={() => {
@@ -772,24 +782,24 @@ export function Torso3DPage() {
               if (viewer) setIsRotationLocked(viewer.toggleRotationLock());
             }}
           >
-            {isRotationLocked ? '🔒' : '🔓'}
-          </button>
-          <button
+            {isRotationLocked ? <Lock className="size-4" /> : <Unlock className="size-4" />}
+          </Button>
+          <Button
             type="button"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border text-sm transition-all hover:-translate-y-0.5 md:h-9 md:w-9 md:text-base ${
-              isWireframe
-                ? 'bg-foreground text-background'
-                : 'bg-muted/60 text-foreground hover:bg-accent'
-            }`}
+            variant={isWireframe ? 'default' : 'ghost'}
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Wireframe Mode"
             aria-label="Toggle Wireframe"
             onClick={handleToggleWireframe}
           >
-            ⬡
-          </button>
-          <button
+            <Hexagon className="size-4" />
+          </Button>
+          <Button
             type="button"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-border bg-muted/60 text-sm text-foreground transition-all hover:-translate-y-0.5 hover:bg-accent md:h-9 md:w-9 md:text-base"
+            variant="ghost"
+            size="icon-sm"
+            className="rounded-full"
             title="Toggle Dark/Light Mode"
             aria-label="Toggle Theme"
             onClick={() => {
@@ -797,8 +807,8 @@ export function Torso3DPage() {
               if (viewer) setIsDarkMode(viewer.toggleDarkMode());
             }}
           >
-            {isDarkMode ? '🌙' : '🔆'}
-          </button>
+            {isDarkMode ? <Moon className="size-4" /> : <Sun className="size-4" />}
+          </Button>
         </div>
       </nav>
     </div>
