@@ -6,3 +6,4 @@ export * from './parseQuizFile';
 export * from './uploadedQuizStore';
 export * from './quizDraft';
 export * from './quizBuilderStore';
+export * from './torsoAudioStore';
