@@ -9,16 +9,23 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
   const isTuner = currentPath.startsWith('/audio-tuner');
   const isQuiz = currentPath.startsWith('/quiz');
   const isBuilder = currentPath.startsWith('/builder');
+  const isTorso = currentPath.startsWith('/3d') || currentPath.startsWith('/torso');
 
   return (
-    <nav className="flex items-center justify-between border-b border-border bg-card px-6 py-3">
-      <div className="text-base font-semibold tracking-tight text-card-foreground">
+    <nav className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-4 py-3 sm:px-6">
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate('/');
+        }}
+        className="cursor-pointer rounded-md bg-primary px-3 py-1.5 text-base font-semibold tracking-tight text-primary-foreground transition-colors hover:bg-primary/90"
+      >
         Cardiac Auscultation Trainer
-      </div>
-      <div className="flex items-center gap-2">
+      </button>
+      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <Button
           type="button"
-          variant={!isTuner && !isQuiz && !isBuilder ? 'default' : 'ghost'}
+          variant={!isTuner && !isQuiz && !isBuilder && !isTorso ? 'default' : 'ghost'}
           size="sm"
           onClick={() => {
             onNavigate('/');
@@ -60,8 +67,16 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
         >
           Quiz Builder
         </Button>
-        <Button type="button" variant="ghost" size="sm" asChild data-testid="nav-3d">
-          <a href={`${import.meta.env.BASE_URL}test-3d/`}>3D Model</a>
+        <Button
+          type="button"
+          variant={isTorso ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => {
+            onNavigate('/3d');
+          }}
+          data-testid="nav-3d"
+        >
+          3D Model
         </Button>
       </div>
     </nav>

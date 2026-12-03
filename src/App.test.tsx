@@ -1,6 +1,15 @@
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+
+vi.mock('../test-3d/test-3d', () => ({
+  DEFAULT_MODEL_URL: '/Auscultation_Torso_v1.glb',
+  Torso3DViewer: class MockTorso3DViewer {
+    registerButtonElement = vi.fn();
+    selectAuscultationPoint = vi.fn();
+    destroy = vi.fn();
+  },
+}));
 
 describe('App', () => {
   afterEach(() => {
@@ -25,6 +34,20 @@ describe('App', () => {
     const mainNavBtn = screen.getByTestId('nav-main');
     fireEvent.click(mainNavBtn);
 
-    expect(screen.getByText(/Welcome to the Cardiac Auscultation Trainer/i)).toBeDefined();
+    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+  });
+
+  it('navigates to 3D Model while keeping the shared navbar', () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('nav-3d'));
+
+    expect(screen.getByTestId('torso-3d-page')).toBeDefined();
+    expect(screen.getByTestId('nav-main')).toBeDefined();
+    expect(screen.getByTestId('nav-tuner')).toBeDefined();
+    expect(screen.getByTestId('nav-quiz')).toBeDefined();
+    expect(screen.getByTestId('nav-builder')).toBeDefined();
+
+    fireEvent.click(screen.getByTestId('nav-main'));
+    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
   });
 });

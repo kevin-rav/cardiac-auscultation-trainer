@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Navigation, AudioTuner, QuizBuilderPage, QuizPage } from './components';
+import { Navigation, AudioTuner, QuizBuilderPage, QuizPage, Torso3DPage } from './components';
 
 // The app is served under a subpath on GitHub Pages, so routes are kept
 // relative to Vite's base URL.
@@ -48,9 +47,14 @@ export function App() {
 
   const isQuizRoute = currentPath.startsWith('/quiz');
   const isBuilderRoute = currentPath.startsWith('/builder');
+  const isTorsoRoute = currentPath.startsWith('/3d') || currentPath.startsWith('/torso');
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div
+      className={`flex flex-col bg-background text-foreground ${
+        isTorsoRoute ? 'h-screen overflow-hidden' : 'min-h-screen'
+      }`}
+    >
       <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
 
       {isTunerRoute ? (
@@ -59,56 +63,97 @@ export function App() {
         <QuizPage onNavigate={handleNavigate} />
       ) : isBuilderRoute ? (
         <QuizBuilderPage />
+      ) : isTorsoRoute ? (
+        <Torso3DPage />
       ) : (
-        <main className="flex flex-1 items-center justify-center p-6">
-          <Card className="w-full max-w-lg">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle>
-                  <h1 className="text-xl font-bold">Cardiac Auscultation Trainer</h1>
-                </CardTitle>
-                <Badge variant="secondary">Ready</Badge>
-              </div>
-              <CardDescription>
-                Interactive clinical simulation for cardiac sound training.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">
-                Welcome to the Cardiac Auscultation Trainer. Use the top navigation bar to open the{' '}
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-sm font-semibold"
-                  onClick={() => {
-                    handleNavigate('/audio-tuner');
-                  }}
-                >
-                  Audio Tuner &amp; Filter Tool
-                </Button>{' '}
-                or launch the{' '}
-                <a
-                  href={`${import.meta.env.BASE_URL}test-3d/`}
-                  className="font-semibold text-primary underline underline-offset-4 hover:opacity-80"
-                >
-                  3D Torso Auscultation Explorer
-                </a>
-                .
-              </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
+        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col justify-center gap-6 p-4 sm:p-6">
+          <div className="space-y-1.5">
+            <h1 className="text-2xl font-bold tracking-tight">Cardiac Auscultation Trainer</h1>
+            <p className="text-sm text-muted-foreground">
+              Interactive clinical simulation for foundational cardiac assessment. Choose a module
+              below to begin.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>3D Torso Explorer</CardTitle>
+                <CardDescription>
+                  Practice stethoscope placement and listen to heart sounds across anatomical
+                  landmarks.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
                 <Button
                   variant="default"
                   onClick={() => {
+                    handleNavigate('/3d');
+                  }}
+                >
+                  Open 3D Model
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quiz</CardTitle>
+                <CardDescription>
+                  Test your auscultation skills with interactive listening questions and review past
+                  attempts.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    handleNavigate('/quiz');
+                  }}
+                >
+                  Start Quiz
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Quiz Builder</CardTitle>
+                <CardDescription>
+                  Create, edit, and export custom yes/no or multiple-choice auscultation quizzes.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    handleNavigate('/builder');
+                  }}
+                >
+                  Open Quiz Builder
+                </Button>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Audio Tuner</CardTitle>
+                <CardDescription>
+                  Adjust heart sound frequencies, murmur envelopes, and 3D spatial acoustics.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button
+                  variant="outline"
+                  onClick={() => {
                     handleNavigate('/audio-tuner');
                   }}
                 >
-                  Open Audio Tuner &amp; Filter Tool
+                  Open Audio Tuner
                 </Button>
-                <Button variant="outline" asChild>
-                  <a href={`${import.meta.env.BASE_URL}test-3d/`}>Explore 3D Torso (test-3d)</a>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </main>
       )}
     </div>
