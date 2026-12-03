@@ -26,6 +26,8 @@ export class CardiacAudioPlayer {
   private sampleLoader: SampleLoader | null = null;
 
   private isPlaying = false;
+  private loop = true;
+  private onEnded?: (() => void) | undefined;
   private soundSet: SoundSet;
   private location: Location | undefined;
   private manifest: Manifest | undefined;
@@ -38,6 +40,7 @@ export class CardiacAudioPlayer {
   private activeVoices = new Set<ActiveVoice>();
   private lookaheadIntervalId: ReturnType<typeof setInterval> | null = null;
   private nextScheduleTimeSec = 0;
+  private scheduledBeatCount = 0;
 
   public constructor(
     initialSoundSet: SoundSet,
@@ -53,36 +56,41 @@ export class CardiacAudioPlayer {
     }
   }
 
-  private initAudioNodes(ctx: AudioContext): void {
+  private initAudioNodes(ctx: AudioContext): {
+    ctx: AudioContext;
+    graph: AudioGraph;
+    loader: SampleLoader;
+  } {
+    const graph = new AudioGraph(ctx);
+    const loader = new SampleLoader(ctx);
+    graph.setVolume(this.volume);
     this.audioContext = ctx;
-    this.audioGraph = new AudioGraph(ctx);
-    this.sampleLoader = new SampleLoader(ctx);
-    this.audioGraph.setVolume(this.volume);
+    this.audioGraph = graph;
+    this.sampleLoader = loader;
+    return { ctx, graph, loader };
+  }
+
+  private ensureAudioNodes(): {
+    ctx: AudioContext;
+    graph: AudioGraph;
+    loader: SampleLoader;
+  } {
+    if (this.audioContext && this.audioGraph && this.sampleLoader) {
+      return { ctx: this.audioContext, graph: this.audioGraph, loader: this.sampleLoader };
+    }
+    return this.initAudioNodes(getAudioContext());
   }
 
   public getOrCreateContext(): AudioContext {
-    if (!this.audioContext) {
-      const ctx = getAudioContext();
-      this.initAudioNodes(ctx);
-      return ctx;
-    }
-    return this.audioContext;
+    return this.ensureAudioNodes().ctx;
   }
 
   public getSampleLoader(): SampleLoader {
-    this.getOrCreateContext();
-    if (!this.sampleLoader) {
-      throw new Error('SampleLoader not initialized');
-    }
-    return this.sampleLoader;
+    return this.ensureAudioNodes().loader;
   }
 
   public getAudioGraph(): AudioGraph {
-    this.getOrCreateContext();
-    if (!this.audioGraph) {
-      throw new Error('AudioGraph not initialized');
-    }
-    return this.audioGraph;
+    return this.ensureAudioNodes().graph;
   }
 
   public setSoundSet(soundSet: SoundSet): void {
@@ -94,22 +102,23 @@ export class CardiacAudioPlayer {
   }
 
   public setSpatialParameters(params: SpatialParameters): void {
-    if (this.audioGraph) {
-      this.audioGraph.setSpatialParameters(params);
-    }
+    this.audioGraph?.setSpatialParameters(params);
   }
 
   public setManifest(manifest: Manifest): void {
     this.manifest = manifest;
   }
 
+  private resetBeatGeneratorFromTail(): void {
+    if (!this.isPlaying) return;
+    const lastBeat = this.beatBuffer[this.beatBuffer.length - 1];
+    const startSec = lastBeat ? lastBeat.start + lastBeat.rr / 1000 : this.nextScheduleTimeSec;
+    this.beatGenerator = createBeatGenerator(this.rhythm, this.bpm, startSec);
+  }
+
   public setBpm(bpm: number): void {
     this.bpm = Math.max(30, Math.min(220, bpm));
-    if (this.isPlaying) {
-      // Re-initialize beat generator starting from the next scheduled beat time
-      this.beatGenerator = createBeatGenerator(this.rhythm, this.bpm, this.nextScheduleTimeSec);
-      this.beatBuffer = [];
-    }
+    this.resetBeatGeneratorFromTail();
   }
 
   public getBpm(): number {
@@ -118,17 +127,12 @@ export class CardiacAudioPlayer {
 
   public setRhythm(rhythm: Rhythm): void {
     this.rhythm = rhythm;
-    if (this.isPlaying) {
-      this.beatGenerator = createBeatGenerator(this.rhythm, this.bpm, this.nextScheduleTimeSec);
-      this.beatBuffer = [];
-    }
+    this.resetBeatGeneratorFromTail();
   }
 
   public setVolume(volume: number): void {
     this.volume = Math.max(0, Math.min(2, volume));
-    if (this.audioGraph) {
-      this.audioGraph.setVolume(this.volume);
-    }
+    this.audioGraph?.setVolume(this.volume);
   }
 
   public getVolume(): number {
@@ -138,10 +142,6 @@ export class CardiacAudioPlayer {
   public getIsPlaying(): boolean {
     return this.isPlaying;
   }
-
-  private loop = true;
-  private onEnded?: (() => void) | undefined;
-  private scheduledBeatCount = 0;
 
   public setLoop(loop: boolean): void {
     this.loop = loop;
@@ -156,9 +156,9 @@ export class CardiacAudioPlayer {
   }
 
   public async loadAudioData(id: string, arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
-    const ctx = this.getOrCreateContext();
+    const { ctx, loader } = this.ensureAudioNodes();
     const decoded = await ctx.decodeAudioData(arrayBuffer);
-    this.getSampleLoader().setBuffer(id, decoded);
+    loader.setBuffer(id, decoded);
     return decoded;
   }
 
@@ -219,7 +219,7 @@ export class CardiacAudioPlayer {
 
     const ctx = this.audioContext;
     const lookaheadSec = 0.1; // 100 ms lookahead window
-    const windowEndSec = ctx.currentTime + lookaheadSec;
+    let windowEndSec = ctx.currentTime + lookaheadSec;
 
     // Guard against backgrounding / main-thread lag scheduling expired past events
     if (this.nextScheduleTimeSec < ctx.currentTime) {
@@ -237,6 +237,12 @@ export class CardiacAudioPlayer {
       this.beatBuffer.push(nextBeat);
       this.scheduledBeatCount++;
       lastBeat = nextBeat;
+    }
+
+    // When playing a single non-looped cycle, schedule the full beat upfront so
+    // S1 ending before S2 enters lookahead cannot trigger a premature stop.
+    if (!this.loop && lastBeat) {
+      windowEndSec = Math.max(windowEndSec, lastBeat.start + lastBeat.rr / 1000 + 0.001);
     }
 
     // Resolve sound events for current soundSet and location
@@ -306,7 +312,6 @@ export class CardiacAudioPlayer {
     if (event.envelope) {
       // Sustained murmur voice shaped by curve (pre-scaled by event.gain)
       source.loop = true;
-      voiceGain.gain.setValueAtTime(0, event.time);
       const durationSec = event.envelope.durationMs / 1000;
       voiceGain.gain.setValueCurveAtTime(event.envelope.curve, event.time, durationSec);
 

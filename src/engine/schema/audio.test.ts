@@ -4,6 +4,8 @@ import {
   PositionSchema,
   SoundEventSchema,
   SoundSetSchema,
+  SpatialAcousticsSchema,
+  SpatialConfigSchema,
   TransientSchema,
   MurmurSchema,
 } from './audio';
@@ -177,6 +179,29 @@ describe('Audio Schemas', () => {
         id: 'empty',
         label: 'Empty Sound Set',
         events: [],
+      });
+      expect(parsed.success).toBe(false);
+    });
+  });
+
+  describe('Spatial schemas', () => {
+    it('rejects minFilterHz >= maxFilterHz', () => {
+      const parsed = SpatialAcousticsSchema.safeParse({
+        minFilterHz: 1000,
+        maxFilterHz: 1000,
+      });
+      expect(parsed.success).toBe(false);
+    });
+
+    it('rejects duplicate landmark valve IDs', () => {
+      const parsed = SpatialConfigSchema.safeParse({
+        acoustics: {},
+        landmarks: [
+          { id: 'aortic', label: 'A', position: [0, 0, 0] },
+          { id: 'aortic', label: 'A2', position: [0, 0, 0] },
+          { id: 'pulmonic', label: 'P', position: [0, 0, 0] },
+          { id: 'mitral', label: 'M', position: [0, 0, 0] },
+        ],
       });
       expect(parsed.success).toBe(false);
     });

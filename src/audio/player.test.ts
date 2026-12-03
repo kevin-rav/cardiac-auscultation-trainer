@@ -90,21 +90,38 @@ describe('CardiacAudioPlayer', () => {
     expect(player.getIsPlaying()).toBe(true);
   });
 
-  it('supports non-looping mode and calls onEnded when voices complete', async () => {
+  it('supports non-looping mode and schedules full beat before calling onEnded', async () => {
     const onEnded = vi.fn();
     player.setLoop(false);
     player.setOnEnded(onEnded);
 
     await player.play();
     expect(player.getIsPlaying()).toBe(true);
+    // Both S1 and S2 of Beat 0 must be scheduled upfront so S1 ending cannot kill S2 early
+    expect(mockCtx.createdSourceNodes.length).toBe(2);
 
-    // End active voices
-    for (const source of mockCtx.createdSourceNodes) {
-      source.onended?.();
-    }
+    // End first voice only: player stays active until S2 also finishes
+    mockCtx.createdSourceNodes[0]?.onended?.();
+    expect(player.getIsPlaying()).toBe(true);
+    expect(onEnded).not.toHaveBeenCalled();
 
+    // End second voice
+    mockCtx.createdSourceNodes[1]?.onended?.();
     expect(player.getIsPlaying()).toBe(false);
     expect(onEnded).toHaveBeenCalledOnce();
+  });
+
+  it('preserves in-progress beat when BPM changes mid-cycle', async () => {
+    await player.play();
+    expect(mockCtx.createdSourceNodes.length).toBe(1); // S1 at t=0
+
+    // Change BPM mid-systole (e.g. at t=0.05) and advance to S2 (~0.395s at 72 BPM)
+    player.setBpm(120);
+    mockCtx.currentTime = 0.35;
+    vi.advanceTimersByTime(350);
+
+    // Original Beat 0 S2 plus subsequent 120 BPM beats should be scheduled
+    expect(mockCtx.createdSourceNodes.length).toBeGreaterThanOrEqual(2);
   });
 
   it('loads and caches decoded custom audio data', async () => {

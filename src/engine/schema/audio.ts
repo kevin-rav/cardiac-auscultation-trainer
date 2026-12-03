@@ -178,28 +178,38 @@ export const SpatialLandmarkSchema = z.object({
 });
 export type SpatialLandmark = z.infer<typeof SpatialLandmarkSchema>;
 
-export const SpatialAcousticsSchema = z.object({
-  /** Gaussian spread / radiation radius around valve sites on chest (units) */
-  sigma: z.number().min(0.01).max(1.0).default(0.16),
-  /** Distance from heart center where overall volume drops by 50% */
-  falloffHalfDist: z.number().min(0.05).max(2.0).default(0.35),
-  /** Maximum tissue filter frequency in Hz when centered directly over a valve */
-  maxFilterHz: z.number().min(1000).max(20000).default(3800),
-  /** Minimum tissue filter frequency in Hz when far away on torso/flank */
-  minFilterHz: z.number().min(50).max(1000).default(320),
-  /** Distance in units where soft tissue absorbs high frequencies */
-  filterRollOffDist: z.number().min(0.05).max(2.0).default(0.3),
-  /** Subtle stereo panning multiplier (-0.35 to +0.35 clamp) */
-  stereoPanScale: z.number().min(0).max(2.0).default(0.8),
-});
+export const SpatialAcousticsSchema = z
+  .object({
+    /** Gaussian spread / radiation radius around valve sites on chest (units) */
+    sigma: z.number().min(0.01).max(1.0).default(0.16),
+    /** Distance from heart center where overall volume drops by 50% */
+    falloffHalfDist: z.number().min(0.05).max(2.0).default(0.35),
+    /** Maximum tissue filter frequency in Hz when centered directly over a valve */
+    maxFilterHz: z.number().min(1000).max(20000).default(3800),
+    /** Minimum tissue filter frequency in Hz when far away on torso/flank */
+    minFilterHz: z.number().min(50).max(1000).default(320),
+    /** Distance in units where soft tissue absorbs high frequencies */
+    filterRollOffDist: z.number().min(0.05).max(2.0).default(0.3),
+    /** Subtle stereo panning multiplier (-0.35 to +0.35 clamp) */
+    stereoPanScale: z.number().min(0).max(2.0).default(0.8),
+  })
+  .refine((a) => a.minFilterHz < a.maxFilterHz, {
+    message: 'minFilterHz must be lower than maxFilterHz',
+    path: ['minFilterHz'],
+  });
 export type SpatialAcoustics = z.infer<typeof SpatialAcousticsSchema>;
 
-export const SpatialConfigSchema = z.object({
-  version: z.string().default('1.0.0'),
-  description: z.string().optional(),
-  acoustics: SpatialAcousticsSchema,
-  landmarks: z.array(SpatialLandmarkSchema).min(4),
-});
+export const SpatialConfigSchema = z
+  .object({
+    version: z.string().default('1.0.0'),
+    description: z.string().optional(),
+    acoustics: SpatialAcousticsSchema,
+    landmarks: z.array(SpatialLandmarkSchema).min(4),
+  })
+  .refine((c) => new Set(c.landmarks.map((l) => l.id)).size >= 4, {
+    message: 'landmarks must include all 4 unique valve areas',
+    path: ['landmarks'],
+  });
 export type SpatialConfig = z.infer<typeof SpatialConfigSchema>;
 
 export const CycleParamsSchema = z.object({

@@ -1,22 +1,61 @@
 import { create } from 'zustand';
 import { CardiacAudioPlayer } from '../audio';
 import {
+  ComponentSchema,
+  LandmarkSchema,
+  MAX_FILTER_HIGHPASS_HZ,
+  MAX_FILTER_LOWPASS_HZ,
+  MIN_FILTER_HIGHPASS_HZ,
+  MIN_FILTER_LOWPASS_HZ,
+  MurmurShapeSchema,
   SoundSetSchema,
+  type Component,
+  type Filter,
+  type Landmark,
+  type LocationId,
+  type MurmurShape,
+  type Position,
+  type Rhythm,
   type SoundEvent,
   type SoundSet,
-  type Filter,
-  type Component,
-  type MurmurShape,
 } from '../engine/schema';
-import { PRESET_SOUND_SETS, manifest } from '../data';
+import { PRESET_SOUND_SETS, locationsRecord, manifest } from '../data';
+import {
+  applySpatialToPlayer,
+  setSpatialAudioEnabled,
+  setSpatialPlayerInstance,
+  useSpatialStore,
+} from './spatialStore';
 
-export type { SoundEvent, SoundSet, Filter, Component, MurmurShape };
+export type { Component, Filter, Landmark, MurmurShape, Position, Rhythm, SoundEvent, SoundSet };
 
-export type SampleSource =
-  'event-sample' | 's1-apex' | 's2-base' | 's3' | 's4' | 'click' | 'murmur-noise' | 'custom';
+export const COMPONENT_OPTIONS: readonly Component[] = ComponentSchema.options;
+export const MURMUR_SHAPES: readonly MurmurShape[] = MurmurShapeSchema.options;
+export const LANDMARK_OPTIONS: readonly Landmark[] = LandmarkSchema.options;
+export const MANIFEST_SAMPLES = manifest.samples;
+export const FILTER_BOUNDS = {
+  minHighpassHz: MIN_FILTER_HIGHPASS_HZ,
+  maxHighpassHz: MAX_FILTER_HIGHPASS_HZ,
+  minLowpassHz: MIN_FILTER_LOWPASS_HZ,
+  maxLowpassHz: MAX_FILTER_LOWPASS_HZ,
+} as const;
 
-export type SignalSource = SampleSource;
+export const RHYTHM_PRESETS: readonly Rhythm[] = [
+  { type: 'regular', id: 'sinus', label: 'Normal Sinus (Regular)' },
+  {
+    type: 'irregular',
+    id: 'afib',
+    label: 'Atrial Fibrillation (Irregular)',
+    variability: 0.25,
+    atrialKick: false,
+  },
+  { type: 'blocked', id: 'av-block-2-1', label: '2:1 AV Block', conductEvery: 2 },
+  { type: 'ramp', id: 'exercise-ramp', label: 'Rate Ramp (to 130 BPM)', toBpm: 130, seconds: 10 },
+];
+
+export type SampleSource = 'event-sample' | 'custom' | (string & {});
 export type PlaybackMode = 'full-cycle' | 'isolated';
+export type LocationMode = 'none' | 'spatial' | LocationId;
 
 export interface TunerState {
   soundSet: SoundSet;
@@ -24,8 +63,11 @@ export interface TunerState {
   isPlaying: boolean;
   loop: boolean;
   bpm: number;
+  volume: number;
+  rhythm: Rhythm;
+  locationMode: LocationMode;
   playbackMode: PlaybackMode;
-  signalSource: SignalSource;
+  signalSource: SampleSource;
   customFileName: string | null;
   validationError: string | null;
   audioError: string | null;
@@ -42,7 +84,10 @@ export interface TunerState {
   setPlaybackRate: (rate: number) => void;
   setLoop: (loop: boolean) => void;
   setBpm: (bpm: number) => void;
-  setSignalSource: (source: SignalSource) => void;
+  setVolume: (volume: number) => void;
+  setRhythm: (rhythm: Rhythm) => void;
+  setLocationMode: (mode: LocationMode) => void;
+  setSignalSource: (source: SampleSource) => void;
   setPlaybackMode: (mode: PlaybackMode) => void;
 
   loadCustomAudio: (name: string, arrayBuffer: ArrayBuffer) => Promise<void>;
@@ -94,17 +139,22 @@ let cardiacPlayer: CardiacAudioPlayer | null = null;
 function getPlayer(): CardiacAudioPlayer {
   if (!cardiacPlayer) {
     cardiacPlayer = new CardiacAudioPlayer(useTunerStore.getState().soundSet, undefined, manifest);
-    void cardiacPlayer.getSampleLoader().preloadManifest(manifest);
+    setSpatialPlayerInstance(cardiacPlayer);
+    void cardiacPlayer
+      .getSampleLoader()
+      .preloadManifest(manifest)
+      .catch((err: unknown) => {
+        const msg = err instanceof Error ? err.message : String(err);
+        useTunerStore.setState({ audioError: `Failed to preload samples: ${msg}` });
+      });
   }
   return cardiacPlayer;
 }
 
 export function setPlayerInstance(player: CardiacAudioPlayer | null): void {
   cardiacPlayer = player;
+  setSpatialPlayerInstance(player);
 }
-
-export const setCardiacPlayerInstance = setPlayerInstance;
-export const setPreviewPlayerInstance = setPlayerInstance;
 
 function getActiveSoundSet(state: TunerState): SoundSet {
   const { soundSet, selectedEventIndex, playbackMode, signalSource } = state;
@@ -115,8 +165,7 @@ function getActiveSoundSet(state: TunerState): SoundSet {
   if (!current) {
     return soundSet;
   }
-  const sampleOverride =
-    signalSource === 'event-sample' || signalSource === 'custom' ? current.sample : signalSource;
+  const sampleOverride = signalSource === 'event-sample' ? current.sample : signalSource;
   const isolatedEvent: SoundEvent = { ...current, sample: sampleOverride };
   return {
     ...soundSet,
@@ -124,13 +173,32 @@ function getActiveSoundSet(state: TunerState): SoundSet {
   };
 }
 
-function syncPlayer(state: TunerState): void {
-  if (cardiacPlayer) {
-    cardiacPlayer.setBpm(state.bpm);
-    cardiacPlayer.setLoop(state.loop);
-    cardiacPlayer.setSoundSet(getActiveSoundSet(state));
+function syncLocationToPlayer(player: CardiacAudioPlayer, mode: LocationMode): void {
+  if (mode === 'spatial') {
+    setSpatialAudioEnabled(true);
+    applySpatialToPlayer(player, useSpatialStore.getState().spatialResult, true);
+    return;
   }
+  setSpatialAudioEnabled(false);
+  player.setSpatialParameters({ gain: 1, lowpassHz: 20000, pan: 0 });
+  player.setLocation(mode === 'none' ? undefined : locationsRecord[mode]);
 }
+
+function syncPlayer(state: TunerState): void {
+  if (!cardiacPlayer) return;
+  cardiacPlayer.setBpm(state.bpm);
+  cardiacPlayer.setLoop(state.loop);
+  cardiacPlayer.setVolume(state.volume);
+  cardiacPlayer.setRhythm(state.rhythm);
+  cardiacPlayer.setSoundSet(getActiveSoundSet(state));
+  syncLocationToPlayer(cardiacPlayer, state.locationMode);
+}
+
+const DEFAULT_RHYTHM: Rhythm = RHYTHM_PRESETS[0] ?? {
+  type: 'regular',
+  id: 'sinus',
+  label: 'Normal Sinus (Regular)',
+};
 
 export const useTunerStore = create<TunerState>((set, get) => ({
   soundSet: defaultSoundSet,
@@ -138,6 +206,9 @@ export const useTunerStore = create<TunerState>((set, get) => ({
   isPlaying: false,
   loop: true,
   bpm: 72,
+  volume: 1,
+  rhythm: DEFAULT_RHYTHM,
+  locationMode: 'none',
   playbackMode: 'full-cycle',
   signalSource: 'event-sample',
   customFileName: null,
@@ -234,12 +305,12 @@ export const useTunerStore = create<TunerState>((set, get) => ({
 
   updateSoundSetMetadata: (label, id, description) => {
     const { soundSet } = get();
-    const cleanId = id ? id.toLowerCase().replace(/[^a-z0-9-]/g, '-') : soundSet.id;
+    const cleanId = id !== undefined ? id.toLowerCase().replace(/[^a-z0-9-]/g, '-') : soundSet.id;
     const updatedSoundSet: SoundSet = {
-      ...soundSet,
       id: cleanId,
       label,
-      ...(description !== undefined ? { description } : {}),
+      ...(description !== undefined && description.length > 0 ? { description } : {}),
+      events: soundSet.events,
     };
 
     const validated = SoundSetSchema.safeParse(updatedSoundSet);
@@ -256,19 +327,43 @@ export const useTunerStore = create<TunerState>((set, get) => ({
     const current = soundSet.events[selectedEventIndex];
     if (!current) return;
 
-    const nextHp = filter.highpassHz ?? current.filter?.highpassHz;
-    const nextLp = filter.lowpassHz ?? current.filter?.lowpassHz;
+    const nextHp = 'highpassHz' in filter ? filter.highpassHz : current.filter?.highpassHz;
+    const nextLp = 'lowpassHz' in filter ? filter.lowpassHz : current.filter?.lowpassHz;
     if (nextHp !== undefined && nextLp !== undefined && nextHp >= nextLp) {
       set({ validationError: 'highpass cutoff must be lower than lowpass cutoff' });
       return;
     }
 
-    const nextFilter = {
-      ...(filter.highpassHz !== undefined ? { highpassHz: filter.highpassHz } : {}),
-      ...(filter.lowpassHz !== undefined ? { lowpassHz: filter.lowpassHz } : {}),
-    };
+    const nextFilter: Filter | undefined =
+      nextHp === undefined && nextLp === undefined
+        ? undefined
+        : {
+            ...(nextHp !== undefined ? { highpassHz: nextHp } : {}),
+            ...(nextLp !== undefined ? { lowpassHz: nextLp } : {}),
+          };
 
-    const updated = { ...current, filter: nextFilter } as SoundEvent;
+    const updated: SoundEvent =
+      current.kind === 'transient'
+        ? {
+            kind: 'transient',
+            component: current.component,
+            sample: current.sample,
+            at: current.at,
+            gain: current.gain,
+            playbackRate: current.playbackRate,
+            ...(nextFilter ? { filter: nextFilter } : {}),
+          }
+        : {
+            kind: 'murmur',
+            component: current.component,
+            sample: current.sample,
+            from: current.from,
+            to: current.to,
+            shape: current.shape,
+            gain: current.gain,
+            edgeMs: current.edgeMs,
+            ...(nextFilter ? { filter: nextFilter } : {}),
+          };
     updateEvent(selectedEventIndex, updated);
   },
 
@@ -302,6 +397,24 @@ export const useTunerStore = create<TunerState>((set, get) => ({
     getPlayer().setBpm(clamped);
   },
 
+  setVolume: (volume) => {
+    const clamped = Math.max(0, Math.min(2, volume));
+    set({ volume: clamped });
+    getPlayer().setVolume(clamped);
+  },
+
+  setRhythm: (rhythm) => {
+    set({ rhythm });
+    getPlayer().setRhythm(rhythm);
+  },
+
+  setLocationMode: (locationMode) => {
+    set({ locationMode });
+    if (cardiacPlayer) {
+      syncLocationToPlayer(cardiacPlayer, locationMode);
+    }
+  },
+
   setPlaybackMode: (mode) => {
     const wasPlaying = get().isPlaying;
     if (wasPlaying) {
@@ -322,9 +435,6 @@ export const useTunerStore = create<TunerState>((set, get) => ({
       return;
     }
     syncPlayer(get());
-    if (get().isPlaying) {
-      get().play();
-    }
   },
 
   loadCustomAudio: async (name, arrayBuffer) => {
@@ -342,9 +452,6 @@ export const useTunerStore = create<TunerState>((set, get) => ({
       audioError: null,
     });
     syncPlayer(get());
-    if (get().isPlaying) {
-      get().play();
-    }
   },
 
   play: () => {
@@ -358,8 +465,11 @@ export const useTunerStore = create<TunerState>((set, get) => ({
     player.setOnEnded(() => {
       set({ isPlaying: false });
     });
-    void player.play();
-    set({ isPlaying: true });
+    set({ isPlaying: true, audioError: null });
+    void player.play().catch((err: unknown) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      set({ isPlaying: false, audioError: msg });
+    });
   },
 
   stop: () => {
@@ -368,12 +478,8 @@ export const useTunerStore = create<TunerState>((set, get) => ({
   },
 
   togglePlay: () => {
-    const { isPlaying, play, stop } = get();
-    if (isPlaying) {
-      stop();
-    } else {
-      play();
-    }
+    if (get().isPlaying) get().stop();
+    else get().play();
   },
 
   exportJson: () => {
@@ -414,7 +520,8 @@ export const useTunerStore = create<TunerState>((set, get) => ({
     if (isPlaying) {
       const player = getPlayer();
       player.stop();
-      void player.play();
+      set({ isPlaying: false });
+      get().play();
     }
   },
 

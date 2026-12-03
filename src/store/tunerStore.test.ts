@@ -32,6 +32,9 @@ const mockPlayer = {
     setOnEndedFn(callback);
   },
   setVolume: vi.fn(),
+  setRhythm: vi.fn(),
+  setLocation: vi.fn(),
+  setSpatialParameters: vi.fn(),
   loadAudioData: async (id: string, buf: ArrayBuffer): Promise<void> => {
     await loadAudioDataFn(id, buf);
   },
@@ -348,13 +351,14 @@ describe('TunerStore', () => {
     expect(state.audioError).toBe('Could not decode notes.txt: Unable to decode');
   });
 
-  it('sanitizes the set id and keeps the old id when the field is cleared', () => {
+  it('sanitizes the set id and flags validation error when cleared', () => {
     const store = useTunerStore.getState();
     store.updateSoundSetMetadata('Label', 'My Set_2');
     expect(useTunerStore.getState().soundSet.id).toBe('my-set-2');
 
     useTunerStore.getState().updateSoundSetMetadata('Label', '');
-    expect(useTunerStore.getState().soundSet.id).toBe('my-set-2');
+    expect(useTunerStore.getState().soundSet.id).toBe('');
+    expect(useTunerStore.getState().validationError).toMatch(/^id:/);
   });
 
   it('flags an empty label because the export would not import back', () => {
@@ -420,5 +424,40 @@ describe('TunerStore', () => {
     store.play();
     store.applyChanges();
     expect(playFn).toHaveBeenCalled();
+  });
+
+  it('uses "custom" sample id in isolated mode when custom audio is loaded', async () => {
+    await useTunerStore.getState().loadCustomAudio('custom.wav', new ArrayBuffer(8));
+    const store = useTunerStore.getState();
+    store.setPlaybackMode('isolated');
+    setSoundSetFn.mockClear();
+
+    store.play();
+    const activeSet = setSoundSetFn.mock.lastCall?.[0] as SoundSet;
+    expect(activeSet.events[0]?.sample).toBe('custom');
+  });
+
+  it('preserves opposing filter cutoff on partial setFilter updates', () => {
+    const store = useTunerStore.getState();
+    // S1 starts with highpass 80, lowpass 1200
+    store.setFilter({ highpassHz: 150 });
+    const filter = useTunerStore.getState().soundSet.events[0]?.filter;
+    expect(filter?.highpassHz).toBe(150);
+    expect(filter?.lowpassHz).toBe(1200);
+  });
+
+  it('updates master volume and rhythm on store', () => {
+    const store = useTunerStore.getState();
+    store.setVolume(1.5);
+    expect(useTunerStore.getState().volume).toBe(1.5);
+
+    store.setRhythm({
+      type: 'irregular',
+      id: 'afib',
+      label: 'AFib',
+      variability: 0.3,
+      atrialKick: false,
+    });
+    expect(useTunerStore.getState().rhythm.type).toBe('irregular');
   });
 });

@@ -40,29 +40,43 @@ function nextGaussian(random: () => number): number {
   return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
 }
 
-/**
- * Generates regular sinus rhythm beats with exact intervals.
- */
-export function* createRegularBeatGenerator(bpm: number, startTimeSec = 0): BeatGenerator {
-  const safeBpm = Math.max(30, Math.min(220, bpm));
+function clampBpm(bpm: number): number {
+  return Math.max(30, Math.min(220, bpm));
+}
+
+function* createFixedIntervalGenerator(
+  bpm: number,
+  startTimeSec = 0,
+  conductEvery?: number,
+): BeatGenerator {
+  const safeBpm = clampBpm(bpm);
   const rrMs = (60 / safeBpm) * 1000;
   const rrSec = rrMs / 1000;
+  const blockInterval = conductEvery !== undefined ? Math.max(2, conductEvery) : undefined;
 
   let index = 0;
   let currentTimeSec = startTimeSec;
 
   for (;;) {
+    const conducted = blockInterval !== undefined ? (index + 1) % blockInterval !== 0 : true;
     yield {
       index,
       start: currentTimeSec,
       rr: rrMs,
       bpm: safeBpm,
-      conducted: true,
+      conducted,
       atrialKick: true,
     };
     currentTimeSec += rrSec;
     index++;
   }
+}
+
+/**
+ * Generates regular sinus rhythm beats with exact intervals.
+ */
+export function createRegularBeatGenerator(bpm: number, startTimeSec = 0): BeatGenerator {
+  return createFixedIntervalGenerator(bpm, startTimeSec);
 }
 
 /**
@@ -76,7 +90,7 @@ export function* createIrregularBeatGenerator(
   startTimeSec = 0,
   seed = 42,
 ): BeatGenerator {
-  const safeBpm = Math.max(30, Math.min(220, baseBpm));
+  const safeBpm = clampBpm(baseBpm);
   const meanRrMs = (60 / safeBpm) * 1000;
   const stdDevMs = meanRrMs * Math.max(0, Math.min(1, variability));
   const random = createPrng(seed);
@@ -107,35 +121,12 @@ export function* createIrregularBeatGenerator(
 /**
  * Generates rhythm with periodic conduction block (e.g. 2:1 AV block).
  */
-export function* createBlockedBeatGenerator(
+export function createBlockedBeatGenerator(
   bpm: number,
   conductEvery = 2,
   startTimeSec = 0,
 ): BeatGenerator {
-  const safeBpm = Math.max(30, Math.min(220, bpm));
-  const rrMs = (60 / safeBpm) * 1000;
-  const rrSec = rrMs / 1000;
-  const n = Math.max(2, conductEvery);
-
-  let index = 0;
-  let currentTimeSec = startTimeSec;
-
-  for (;;) {
-    // Every nth beat is not conducted
-    const isConducted = (index + 1) % n !== 0;
-
-    yield {
-      index,
-      start: currentTimeSec,
-      rr: rrMs,
-      bpm: safeBpm,
-      conducted: isConducted,
-      atrialKick: true,
-    };
-
-    currentTimeSec += rrSec;
-    index++;
-  }
+  return createFixedIntervalGenerator(bpm, startTimeSec, conductEvery);
 }
 
 /**
@@ -147,6 +138,8 @@ export function* createRampBeatGenerator(
   durationSec: number,
   startTimeSec = 0,
 ): BeatGenerator {
+  const safeFrom = clampBpm(fromBpm);
+  const safeTo = clampBpm(toBpm);
   let index = 0;
   let currentTimeSec = startTimeSec;
   const rampDuration = Math.max(1, durationSec);
@@ -154,7 +147,7 @@ export function* createRampBeatGenerator(
   for (;;) {
     const elapsed = Math.max(0, currentTimeSec - startTimeSec);
     const progress = Math.min(1, elapsed / rampDuration);
-    const currentBpm = Math.round(fromBpm + (toBpm - fromBpm) * progress);
+    const currentBpm = Math.round(safeFrom + (safeTo - safeFrom) * progress);
     const rrMs = (60 / currentBpm) * 1000;
 
     yield {

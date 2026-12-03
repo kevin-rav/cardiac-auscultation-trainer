@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { act, render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SpatialTunerPanel } from './SpatialTunerPanel';
 import { useSpatialStore } from '../../store';
@@ -36,18 +36,21 @@ describe('SpatialTunerPanel UI Component', () => {
     expect(useSpatialStore.getState().spatialResult.nearestValveId).toBe('mitral');
   });
 
-  it('adjusts sigma and falloff using preset buttons', () => {
+  it('adjusts stethoscope position sliders and acoustic parameters', () => {
     render(<SpatialTunerPanel />);
 
-    // Click 0.28 preset for sigma
-    const sigmaPreset028 = screen.getByRole('button', { name: '0.28' });
-    fireEvent.click(sigmaPreset028);
-    expect(useSpatialStore.getState().config.acoustics.sigma).toBe(0.28);
+    // Move stethoscope away along X axis via store/slider interaction
+    act(() => {
+      useSpatialStore.getState().setStethoscopePosition([0.3, 1.2, 0.25]);
+    });
+    expect(screen.getByTestId('pos-x-slider')).toBeDefined();
+    expect(screen.getByText(/\(R\)/)).toBeDefined();
 
-    // Click 0.55m preset for falloff
-    const falloffPreset055 = screen.getByRole('button', { name: '0.55m' });
-    fireEvent.click(falloffPreset055);
-    expect(useSpatialStore.getState().config.acoustics.falloffHalfDist).toBe(0.55);
+    act(() => {
+      useSpatialStore.getState().setAcousticParam('sigma', 0.28);
+    });
+    expect(useSpatialStore.getState().config.acoustics.sigma).toBe(0.28);
+    expect(screen.getByText('0.28 units')).toBeDefined();
   });
 
   it('imports valid and invalid spatial JSON via UI', () => {
