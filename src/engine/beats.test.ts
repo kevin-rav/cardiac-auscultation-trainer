@@ -89,6 +89,19 @@ describe('rhythm beat generators', () => {
     expect(current.bpm).toBeCloseTo(120, -1);
   });
 
+  it('clamps ramp rhythm BPMs to physiological bounds (30-220)', () => {
+    const generator = createRampBeatGenerator(0, 400, 5, 0);
+    const first = nextBeat(generator);
+    expect(first.bpm).toBe(30);
+    expect(Number.isFinite(first.rr)).toBe(true);
+
+    let current = first;
+    while (current.start < 5) {
+      current = nextBeat(generator);
+    }
+    expect(current.bpm).toBe(220);
+  });
+
   it('dispatches properly through the createBeatGenerator factory', () => {
     const regularGen = createBeatGenerator(
       { id: 'regular', label: 'Regular Sinus', type: 'regular' },
