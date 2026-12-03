@@ -12,6 +12,9 @@ const mockPlayer = {
   setLoop: vi.fn(),
   setOnEnded: vi.fn(),
   setVolume: vi.fn(),
+  setRhythm: vi.fn(),
+  setLocation: vi.fn(),
+  setSpatialParameters: vi.fn(),
   loadAudioData: vi.fn().mockResolvedValue({}),
   getSampleLoader: () => ({
     preloadManifest: vi.fn().mockResolvedValue({}),
@@ -151,5 +154,27 @@ describe('AudioTuner UI Component', () => {
     fireEvent.click(preset120);
     expect(useTunerStore.getState().bpm).toBe(120);
     expect(screen.getByText(/120 BPM/i)).toBeDefined();
+  });
+
+  it('edits event position, rhythm, and location mode via UI controls', () => {
+    render(<AudioTuner />);
+
+    // Change rhythm to AFib
+    const rhythmSelect = screen.getByTestId('rhythm-select');
+    fireEvent.change(rhythmSelect, { target: { value: 'afib' } });
+    expect(useTunerStore.getState().rhythm.type).toBe('irregular');
+
+    // Change auscultation site to mitral
+    const locationSelect = screen.getByTestId('location-mode-select');
+    fireEvent.change(locationSelect, { target: { value: 'mitral' } });
+    expect(useTunerStore.getState().locationMode).toBe('mitral');
+
+    // Change S1 position mode to ms and set offset
+    fireEvent.change(screen.getByTestId('pos-at-mode'), { target: { value: 'ms' } });
+    fireEvent.change(screen.getByTestId('pos-at-value'), { target: { value: '25' } });
+    const firstEvent = useTunerStore.getState().soundSet.events[0];
+    if (firstEvent?.kind === 'transient') {
+      expect(firstEvent.at).toEqual({ anchor: 'S1', ms: 25 });
+    }
   });
 });
