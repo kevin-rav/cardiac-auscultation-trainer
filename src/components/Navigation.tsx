@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from './theme';
 
 interface NavigationProps {
   currentPath: string;
@@ -78,6 +79,7 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
         >
           3D Model
         </Button>
+        <ThemeToggle />
       </div>
     </nav>
   );
