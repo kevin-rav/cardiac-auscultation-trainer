@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cardiac Auscultation Trainer</title>
+    <script>
+      // Apply the saved theme before first paint so dark mode never flashes white.
+      // Keep the key and logic in step with src/store/themeStore.ts.
+      try {
+        var saved = JSON.parse(localStorage.getItem('cardiac-trainer-theme') || '{}');
+        var pref = (saved.state && saved.state.preference) || 'system';
+        var dark =
+          pref === 'dark' ||
+          (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Navigation, AudioTuner, QuizBuilderPage, QuizPage, Torso3DPage } from './components';
+import {
+  Navigation,
+  AudioTuner,
+  QuizBuilderPage,
+  QuizPage,
+  Torso3DPage,
+  useApplyTheme,
+} from './components';
 
 // The app is served under a subpath on GitHub Pages, so routes are kept
 // relative to Vite's base URL.
@@ -14,6 +21,8 @@ function getAppPath(): string {
 }
 
 export function App() {
+  useApplyTheme();
+
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== 'undefined') {
       return getAppPath();
