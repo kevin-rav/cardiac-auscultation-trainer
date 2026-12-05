@@ -25,8 +25,9 @@ interface QuizQuestionProps {
 }
 
 const CORRECT_STYLE =
-  'border-emerald-600 bg-emerald-600/10 text-emerald-700 hover:bg-emerald-600/10 dark:text-emerald-400';
-const WRONG_STYLE = 'border-destructive bg-destructive/10 text-destructive';
+  'border-2 border-success bg-success/10 text-success hover:bg-success/10 hover:text-success';
+const WRONG_STYLE =
+  'border-2 border-destructive bg-destructive/10 text-destructive hover:bg-destructive/10 hover:text-destructive';
 
 export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
   const quiz = useQuizStore((s) => s.quiz);
@@ -103,16 +104,18 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
       <Card>
         <CardHeader>
           <CardTitle>
-            <h1 className="text-xl font-semibold">{question.prompt}</h1>
+            <h1 className="text-2xl leading-tight font-bold">{question.prompt}</h1>
           </CardTitle>
-          <CardDescription>The sound loops until you stop it.</CardDescription>
+          <CardDescription>Listen, then answer. The sound loops until you stop it.</CardDescription>
         </CardHeader>
 
         <CardContent className="flex flex-col gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-col items-center gap-2 py-2">
             <Button
               type="button"
+              size="lg"
               variant={isPlaying ? 'secondary' : 'default'}
+              className="h-16 w-full max-w-xs gap-3 rounded-full text-lg [&_svg:not([class*='size-'])]:size-5"
               onClick={() => {
                 if (isPlaying) stopSound();
                 else playSound();
@@ -121,7 +124,7 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
               {isPlaying ? <Square aria-hidden /> : <Play aria-hidden />}
               {isPlaying ? 'Stop sound' : 'Play sound'}
             </Button>
-            {isPlaying && <Badge variant="secondary">Playing</Badge>}
+            {isPlaying && <Badge variant="secondary">Playing on a loop</Badge>}
           </div>
 
           {audioError !== null && (
@@ -130,13 +133,13 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
             </p>
           )}
 
-          <div className={choices ? 'grid gap-2 sm:grid-cols-2' : 'flex gap-3'}>
+          <div className={choices ? 'grid gap-2 sm:grid-cols-2' : 'grid grid-cols-2 gap-3'}>
             {options.map((option) => (
               <Button
                 key={String(option.value)}
                 type="button"
                 variant="outline"
-                className={`h-11 flex-1 text-base ${optionStyle(option.value)}`}
+                className={`${choices ? 'h-12 text-base' : 'h-14 text-lg'} ${optionStyle(option.value)}`}
                 aria-pressed={selectedAnswer === option.value}
                 onClick={() => {
                   handleAnswer(option.value);
@@ -149,10 +152,16 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
 
           <div role="status" aria-live="polite">
             {answered && (
-              <div className="space-y-1 rounded-lg bg-muted/60 p-3">
+              <div
+                className={`space-y-1.5 rounded-lg border p-4 ${
+                  correct === true
+                    ? 'border-success/40 bg-success/10'
+                    : 'border-destructive/30 bg-destructive/10'
+                }`}
+              >
                 <p
-                  className={`flex items-center gap-1.5 font-semibold ${
-                    correct === true ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive'
+                  className={`flex items-center gap-1.5 text-base font-semibold ${
+                    correct === true ? 'text-success' : 'text-destructive'
                   }`}
                 >
                   {correct === true ? (
@@ -162,9 +171,11 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
                   )}
                   {correct === true ? 'Correct' : 'Not quite'}
                 </p>
-                <p className="text-sm">The answer is {formatAnswer(question.answer, choices)}.</p>
+                <p className="text-sm font-medium">
+                  The answer is {formatAnswer(question.answer, choices)}.
+                </p>
                 {question.explanation !== undefined && (
-                  <p className="text-sm text-muted-foreground">{question.explanation}</p>
+                  <p className="text-sm leading-relaxed">{question.explanation}</p>
                 )}
               </div>
             )}
@@ -175,7 +186,13 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
           <Button type="button" variant="ghost" onClick={exitQuiz}>
             Exit quiz
           </Button>
-          <Button type="button" onClick={handleNext} disabled={!answered}>
+          <Button
+            type="button"
+            size="lg"
+            className="h-11 px-5"
+            onClick={handleNext}
+            disabled={!answered}
+          >
             {isLast ? 'See results' : 'Next question'}
           </Button>
         </CardFooter>
