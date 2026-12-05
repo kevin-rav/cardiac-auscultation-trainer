@@ -37,7 +37,7 @@ export function QuizCard({ quiz, onStart, onEdit, actions }: QuizCardProps) {
           Start quiz
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           onClick={() => {
             downloadTextFile(`${quiz.id}.json`, `${JSON.stringify(quiz, null, 2)}\n`);
           }}
@@ -48,7 +48,7 @@ export function QuizCard({ quiz, onStart, onEdit, actions }: QuizCardProps) {
         </Button>
         {onEdit !== undefined && (
           <Button
-            variant="outline"
+            variant="ghost"
             onClick={() => {
               onEdit(quiz);
             }}
