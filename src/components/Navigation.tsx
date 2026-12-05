@@ -83,7 +83,7 @@ function NavLink({ path, onNavigate, current, className, children, testId }: Nav
 }
 
 const linkClass = (current: boolean) =>
-  `inline-flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${
+  `h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none ${
     current
       ? 'bg-accent text-accent-foreground'
       : 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -103,7 +103,7 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
           className="flex items-center gap-2 rounded-lg font-semibold tracking-tight text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <Stethoscope className="size-6 text-primary" aria-hidden />
-          <span className="text-base md:text-lg">Auscultation Trainer</span>
+          <span className="text-base whitespace-nowrap md:text-lg">Auscultation Trainer</span>
         </NavLink>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -113,7 +113,7 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
               path={item.path}
               onNavigate={onNavigate}
               current={section === item.section}
-              className={linkClass(section === item.section)}
+              className={`inline-flex ${linkClass(section === item.section)}`}
               testId={TEST_IDS[item.section]}
             >
               {item.label}
@@ -150,7 +150,7 @@ export function Navigation({ currentPath, onNavigate }: NavigationProps) {
                   path={tool.path}
                   onNavigate={onNavigate}
                   current={current}
-                  className={`shrink-0 ${linkClass(current)}`}
+                  className={`inline-flex shrink-0 ${linkClass(current)}`}
                   testId={tool.testId}
                 >
                   {tool.label}
