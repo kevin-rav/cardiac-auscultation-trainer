@@ -20,7 +20,7 @@ describe('App', () => {
   it('renders the heading', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(
-      /Cardiac Auscultation Trainer/i,
+      /Learn to hear the heart/i,
     );
   });
 
@@ -34,7 +34,7 @@ describe('App', () => {
     expect(screen.getByTestId('nav-tuner').getAttribute('aria-current')).toBe('page');
 
     fireEvent.click(screen.getByTestId('nav-main'));
-    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
   });
 
   it('keeps the student sections and theme switch in the header on the 3D page', () => {
@@ -48,7 +48,7 @@ describe('App', () => {
     expect(screen.getByRole('group', { name: 'Theme' })).toBeDefined();
 
     fireEvent.click(screen.getByTestId('nav-main'));
-    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
   });
 
   it('shows the staff tools only in the instructor area', () => {
@@ -67,7 +67,7 @@ describe('App', () => {
     expect(screen.getByTestId('nav-quiz').getAttribute('aria-current')).toBe('page');
 
     fireEvent.click(screen.getByTestId('tab-home'));
-    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
   });
 
   it('links each section to its real address so it can open in a new tab', () => {
