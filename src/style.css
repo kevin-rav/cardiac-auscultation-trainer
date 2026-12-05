@@ -6,25 +6,28 @@
 
 :root {
   font-family: system-ui, sans-serif;
-  color-scheme: light dark;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  color-scheme: light;
+  /* Clinical light theme: cool off-white ground, slate ink, one medical blue. */
+  --background: oklch(0.985 0.003 247);
+  --foreground: oklch(0.21 0.03 265);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.21 0.03 265);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --popover-foreground: oklch(0.21 0.03 265);
+  --primary: oklch(0.47 0.13 250);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.96 0.006 247);
+  --secondary-foreground: oklch(0.21 0.03 265);
+  --muted: oklch(0.96 0.006 247);
+  --muted-foreground: oklch(0.47 0.025 257);
+  --accent: oklch(0.95 0.018 245);
+  --accent-foreground: oklch(0.42 0.12 250);
+  --destructive: oklch(0.505 0.19 27);
+  --success: oklch(0.52 0.13 150);
+  --success-foreground: oklch(1 0 0);
+  --border: oklch(0.92 0.008 247);
+  --input: oklch(0.87 0.012 247);
+  --ring: oklch(0.6 0.12 250);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -66,6 +69,8 @@ body {
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -90,24 +95,28 @@ body {
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
+  color-scheme: dark;
+  /* Same idea at night: dark slate (not pure black), muted lighter blue. */
+  --background: oklch(0.18 0.015 250);
+  --foreground: oklch(0.94 0.01 240);
+  --card: oklch(0.22 0.018 250);
+  --card-foreground: oklch(0.94 0.01 240);
+  --popover: oklch(0.22 0.018 250);
+  --popover-foreground: oklch(0.94 0.01 240);
+  --primary: oklch(0.75 0.11 245);
+  --primary-foreground: oklch(0.17 0.03 255);
+  --secondary: oklch(0.27 0.02 250);
+  --secondary-foreground: oklch(0.94 0.01 240);
+  --muted: oklch(0.27 0.02 250);
+  --muted-foreground: oklch(0.74 0.02 245);
+  --accent: oklch(0.3 0.04 250);
+  --accent-foreground: oklch(0.82 0.08 245);
+  --destructive: oklch(0.72 0.15 22);
+  --success: oklch(0.78 0.13 155);
+  --success-foreground: oklch(0.2 0.04 155);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  --input: oklch(1 0 0 / 18%);
+  --ring: oklch(0.62 0.1 245);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);

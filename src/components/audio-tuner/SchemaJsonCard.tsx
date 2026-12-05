@@ -165,9 +165,7 @@ export function SchemaJsonCard({
         )}
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            {previewLabel}
-          </span>
+          <span className="text-sm font-medium text-muted-foreground">{previewLabel}</span>
           <pre className="max-h-56 overflow-auto rounded-lg border border-border bg-muted/40 p-3 font-mono text-[11px] text-muted-foreground">
             <code>{json}</code>
           </pre>
