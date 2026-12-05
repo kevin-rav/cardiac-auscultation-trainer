@@ -75,4 +75,15 @@ describe('App', () => {
     expect(screen.getByTestId('nav-quiz').getAttribute('href')).toBe('/quiz');
     expect(screen.getByTestId('tab-listen').getAttribute('href')).toBe('/3d');
   });
+
+  it('hides the header section links below the md breakpoint so the phone header fits', () => {
+    render(<App />);
+    // The tab bar takes over on phones; a display class on these would undo `hidden`.
+    for (const id of ['nav-main', 'nav-3d', 'nav-quiz']) {
+      expect(screen.getByTestId(id).closest('nav')?.className).toMatch(/(^|\s)hidden(\s|$)/);
+    }
+    const instructor = screen.getByTestId('nav-instructor').className.split(/\s+/);
+    expect(instructor).toContain('hidden');
+    expect(instructor).not.toContain('inline-flex');
+  });
 });
