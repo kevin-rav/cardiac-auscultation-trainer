@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
+  MobileTabBar,
   Navigation,
   AudioTuner,
   QuizBuilderPage,
@@ -61,7 +62,7 @@ export function App() {
   return (
     <div
       className={`flex flex-col bg-background text-foreground ${
-        isTorsoRoute ? 'h-screen overflow-hidden' : 'min-h-screen'
+        isTorsoRoute ? 'h-dvh overflow-hidden' : 'min-h-dvh'
       }`}
     >
       <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
@@ -165,6 +166,7 @@ export function App() {
           </div>
         </main>
       )}
+      <MobileTabBar currentPath={currentPath} onNavigate={handleNavigate} />
     </div>
   );
 }
