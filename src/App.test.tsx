@@ -8,6 +8,7 @@ vi.mock('../test-3d/test-3d', () => ({
     registerButtonElement = vi.fn();
     selectAuscultationPoint = vi.fn();
     destroy = vi.fn();
+    toggleDarkMode = vi.fn(() => false);
   },
 }));
 
