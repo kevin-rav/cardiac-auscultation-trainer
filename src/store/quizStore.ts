@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { CardiacAudioPlayer } from '../audio';
+import { getBeatTimeline, type BeatTimeline } from '../engine';
 import type { Quiz, QuizAnswer, QuizChoice, QuizQuestion, SoundSet } from '../engine/schema';
 import { manifest, quizzesRecord, soundSetsRecord } from '../data';
 import { useUploadedQuizStore } from './uploadedQuizStore';
 
 export type { Quiz, QuizAnswer, QuizChoice, QuizQuestion } from '../engine/schema';
+export type { BeatMark, BeatTimeline } from '../engine';
 
 export interface QuizState {
   quiz: Quiz | null;
@@ -34,6 +36,12 @@ export function isAnswerCorrect(state: QuizState): boolean | null {
   const question = getCurrentQuestion(state);
   if (!question || state.selectedAnswer === null) return null;
   return state.selectedAnswer === question.answer;
+}
+
+/** One beat of a question's sound, for the feedback diagram; null if the sound set is unknown. */
+export function getQuestionBeat(question: QuizQuestion): BeatTimeline | null {
+  const soundSet = soundSetsRecord[question.sound.soundSet];
+  return soundSet ? getBeatTimeline(soundSet, question.sound.bpm) : null;
 }
 
 /** Display text for an answer: Yes or No, or the matching choice's label. */
