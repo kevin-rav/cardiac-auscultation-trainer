@@ -1,2 +1,2 @@
 export { ThemeToggle } from './ThemeToggle';
-export { useApplyTheme } from './useApplyTheme';
+export { useApplyTheme, useIsDark } from './useApplyTheme';
