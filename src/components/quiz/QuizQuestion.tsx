@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { BeatDiagram } from './BeatDiagram';
 import {
   formatAnswer,
   getCurrentQuestion,
@@ -177,6 +178,7 @@ export function QuizQuestion({ onRecord, onFinish }: QuizQuestionProps) {
                 {question.explanation !== undefined && (
                   <p className="text-sm leading-relaxed">{question.explanation}</p>
                 )}
+                <BeatDiagram question={question} />
               </div>
             )}
           </div>
