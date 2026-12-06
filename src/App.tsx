@@ -61,7 +61,9 @@ export function App() {
   return (
     <div
       className={`flex flex-col bg-background text-foreground ${
-        isTorsoRoute ? 'h-dvh overflow-hidden' : 'min-h-dvh'
+        isTorsoRoute
+          ? 'h-screen overflow-hidden supports-[height:100dvh]:h-dvh'
+          : 'min-h-screen supports-[height:100dvh]:min-h-dvh'
       }`}
     >
       <Navigation currentPath={currentPath} onNavigate={handleNavigate} />
