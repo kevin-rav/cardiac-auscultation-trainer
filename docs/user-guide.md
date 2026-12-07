@@ -4,7 +4,9 @@ The **Cardiac Auscultation Trainer** is a browser-based clinical simulation tool
 
 ## Getting Started
 
-Open the app and use the top navigation bar (or the home screen cards) to switch between the four modules: **3D Model**, **Quiz**, **Quiz Builder**, and **Audio Tuner**.
+Open the app and use the header to move between **Home**, **Listen** (the 3D torso) and **Quiz**. Instructors open **Instructor tools** in the header to reach the **Quiz builder** and **Audio tuner**. On a phone, the same sections are in the tab bar at the bottom of the screen.
+
+Use the sun, moon and screen buttons in the header to choose a light theme, a dark theme, or to match your device. Your choice is remembered in this browser.
 
 ![Home Screen](images/home.png)
 
@@ -13,7 +15,7 @@ Open the app and use the top navigation bar (or the home screen cards) to switch
 
 ---
 
-## 1. 3D Torso Explorer (`3D Model`)
+## 1. 3D Torso Explorer (`Listen`)
 
 Practice stethoscope placement on an interactive 3D anatomical torso with real-time spatial acoustics.
 
@@ -39,11 +41,11 @@ Test your ability to recognize heart sounds and review your progress.
 ![Quiz Page](images/quiz.png)
 
 1. Pick a built-in quiz (**Identify Heart Sounds** or **Name That Sound**) or select one from **Uploaded quizzes**.
-2. Click **Start quiz**, press **Play sound** to listen to the looping heart sound, and select your answer.
+2. Click **Start quiz**, press **Play sound** to listen to the looping heart sound, and select your answer. The feedback explains the answer and draws one heartbeat of the sound, showing where S1, S2 and any extra sound or murmur fall.
 
 ![Example Quiz Question](images/quiz-question.png)
 
-3. After finishing, review your score and question-by-question explanations. Past attempts appear in **Quiz history** below the quiz list—click any attempt to review your answers.
+3. After finishing, review your score and question-by-question explanations. Past attempts appear in **Previous attempts** below the quiz list (click any attempt to review your answers), and the home page shows your most recent one.
 
 ### Uploading, Backing Up & Sharing Quizzes
 
@@ -51,7 +53,7 @@ Test your ability to recognize heart sounds and review your progress.
 - **Back up & share:** Built-in and uploaded quizzes can be exported anytime using **Download** on a quiz card.
 - **Browser-only storage:** Uploaded quizzes, quiz history, and Quiz Builder drafts are saved locally in your browser (`localStorage`). Clearing browser site data or switching devices/browsers erases them—always **Download** custom `.json` quizzes to back them up or share them with students and colleagues.
 
-### Creating Custom Quizzes (`Quiz Builder`)
+### Creating Custom Quizzes (`Instructor tools` › `Quiz builder`)
 
 Build, edit, and export Yes/No or Multiple-Choice auscultation quizzes.
 
@@ -63,7 +65,7 @@ Build, edit, and export Yes/No or Multiple-Choice auscultation quizzes.
 
 ---
 
-## 3. Audio Filter & Sound Tuner (`Audio Tuner`)
+## 3. Audio Filter & Sound Tuner (`Instructor tools` › `Audio tuner`)
 
 Calibrate heart sound playback for different speakers, headphones, and listening environments, or inspect and customize synthesis parameters with live Web Audio preview.
 
@@ -90,7 +92,7 @@ Use **Filter Equalization** and **Master Volume** to adapt playback to your hard
 | **3D Explorer Keys**    | `Space`/`S` Play/Stop · `1–4` or `A/P/T/M` Landmarks · `D` Pin Drop · `C` Clear Pin · `R` Reset Camera · `W` Wireframe       |
 | **Built-in Sound Sets** | Normal S1–S2, Aortic Stenosis, Mitral Regurgitation, Mid-Systolic Click, MVP with Late Systolic Murmur, S3 Gallop, S4 Gallop |
 
-- **No sound plays when I start a module:** Browsers block Web Audio until a user click. Click **Auscultate** (3D Model), **Play sound** (Quiz), or **Play Cardiac Cycle** (Audio Tuner), and confirm your browser tab and system volume are unmuted.
+- **No sound plays when I start a module:** Browsers block Web Audio until a user click. Click **Auscultate** (Listen), **Play sound** (Quiz), or **Play Cardiac Cycle** (Audio tuner), and confirm your browser tab and system volume are unmuted.
 - **I can't hear S3 or S4 gallops clearly:** Gallops sit at very low frequencies (`~40–100 Hz`) that most laptop speakers roll off. Switch to headphones or raise **Master Volume** in the Audio Tuner.
 - **My uploaded quizzes or quiz history disappeared:** Data is stored locally per browser. Switching browsers, using incognito/private mode, or clearing site data removes it—keep `.json` backups via **Download**.
 - **My `.json` quiz upload failed:** Ensure the file is valid JSON exported from **Quiz Builder** (or matching the quiz schema) and is under `1 MB`.
