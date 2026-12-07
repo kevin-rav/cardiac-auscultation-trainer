@@ -26,7 +26,7 @@ export function AnswerReview({ items }: AnswerReviewProps) {
         return (
           <li key={item.id} className="flex items-start gap-2 text-sm">
             {ok ? (
-              <Check className="mt-0.5 size-4 shrink-0 text-emerald-600" aria-label="Correct" />
+              <Check className="mt-0.5 size-4 shrink-0 text-success" aria-label="Correct" />
             ) : (
               <X className="mt-0.5 size-4 shrink-0 text-destructive" aria-label="Incorrect" />
             )}

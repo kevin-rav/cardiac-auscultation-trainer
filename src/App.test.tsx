@@ -8,6 +8,7 @@ vi.mock('../test-3d/test-3d', () => ({
     registerButtonElement = vi.fn();
     selectAuscultationPoint = vi.fn();
     destroy = vi.fn();
+    toggleDarkMode = vi.fn(() => false);
   },
 }));
 
@@ -20,34 +21,70 @@ describe('App', () => {
   it('renders the heading', () => {
     render(<App />);
     expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(
-      /Cardiac Auscultation Trainer/i,
+      /Learn to hear the heart/i,
     );
   });
 
-  it('navigates to Audio Tuner on nav link click', () => {
+  it('reaches the audio tuner through Instructor tools', () => {
     render(<App />);
-    const tunerNavBtn = screen.getByTestId('nav-tuner');
-    fireEvent.click(tunerNavBtn);
+    expect(screen.queryByTestId('nav-tuner')).toBeNull();
 
+    fireEvent.click(screen.getByTestId('nav-instructor'));
+    fireEvent.click(screen.getByTestId('nav-tuner'));
     expect(screen.getByRole('heading', { name: /Audio Filter & Sound Tuner/i })).toBeDefined();
+    expect(screen.getByTestId('nav-tuner').getAttribute('aria-current')).toBe('page');
 
-    const mainNavBtn = screen.getByTestId('nav-main');
-    fireEvent.click(mainNavBtn);
-
-    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId('nav-main'));
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
   });
 
-  it('navigates to 3D Model while keeping the shared navbar', () => {
+  it('keeps the student sections and theme switch in the header on the 3D page', () => {
     render(<App />);
     fireEvent.click(screen.getByTestId('nav-3d'));
 
     expect(screen.getByTestId('torso-3d-page')).toBeDefined();
-    expect(screen.getByTestId('nav-main')).toBeDefined();
-    expect(screen.getByTestId('nav-tuner')).toBeDefined();
+    expect(screen.getByTestId('nav-3d').getAttribute('aria-current')).toBe('page');
     expect(screen.getByTestId('nav-quiz')).toBeDefined();
-    expect(screen.getByTestId('nav-builder')).toBeDefined();
+    expect(screen.getByTestId('nav-instructor')).toBeDefined();
+    expect(screen.getByRole('group', { name: 'Theme' })).toBeDefined();
 
     fireEvent.click(screen.getByTestId('nav-main'));
-    expect(screen.getByText(/Choose a module below to begin/i)).toBeDefined();
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
+  });
+
+  it('shows the staff tools only in the instructor area', () => {
+    render(<App />);
+    expect(screen.queryByRole('navigation', { name: 'Instructor tools' })).toBeNull();
+
+    fireEvent.click(screen.getByTestId('nav-instructor'));
+    expect(screen.getByRole('navigation', { name: 'Instructor tools' })).toBeDefined();
+    expect(screen.getByTestId('nav-builder').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('navigates from the phone tab bar', () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId('tab-quiz'));
+    expect(screen.getByTestId('tab-quiz').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByTestId('nav-quiz').getAttribute('aria-current')).toBe('page');
+
+    fireEvent.click(screen.getByTestId('tab-home'));
+    expect(screen.getByRole('heading', { name: /Learn to hear the heart/i })).toBeDefined();
+  });
+
+  it('links each section to its real address so it can open in a new tab', () => {
+    render(<App />);
+    expect(screen.getByTestId('nav-quiz').getAttribute('href')).toBe('/quiz');
+    expect(screen.getByTestId('tab-listen').getAttribute('href')).toBe('/3d');
+  });
+
+  it('hides the header section links below the md breakpoint so the phone header fits', () => {
+    render(<App />);
+    // The tab bar takes over on phones; a display class on these would undo `hidden`.
+    for (const id of ['nav-main', 'nav-3d', 'nav-quiz']) {
+      expect(screen.getByTestId(id).closest('nav')?.className).toMatch(/(^|\s)hidden(\s|$)/);
+    }
+    const instructor = screen.getByTestId('nav-instructor').className.split(/\s+/);
+    expect(instructor).toContain('hidden');
+    expect(instructor).not.toContain('inline-flex');
   });
 });

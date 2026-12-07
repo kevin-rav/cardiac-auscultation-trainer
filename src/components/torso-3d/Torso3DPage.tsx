@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TORSO_SOUND_SETS, useTorsoAudioStore } from '@/store';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { TORSO_SOUND_SETS, useThemeStore, useTorsoAudioStore } from '@/store';
+import { useIsDark } from '../theme';
 import { DEFAULT_MODEL_URL, Torso3DViewer } from '../../../test-3d/test-3d';
 import type {
   AuscultationPointDefinition,
@@ -92,7 +93,17 @@ export function Torso3DPage() {
   const [isAutoRotate, setIsAutoRotate] = useState(false);
   const [isRotationLocked, setIsRotationLocked] = useState(false);
   const [isWireframe, setIsWireframe] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  // Follows the app-wide theme; the viewer starts dark and is synced below.
+  const isDarkMode = useIsDark();
+  const setThemePreference = useThemeStore((s) => s.setPreference);
+  const viewerDarkRef = useRef(true);
+
+  /** The viewer only exposes a toggle, so flip it when it disagrees with the theme. */
+  const syncViewerTheme = useEffectEvent((viewer: Torso3DViewer) => {
+    if (viewerDarkRef.current !== isDarkMode) {
+      viewerDarkRef.current = viewer.toggleDarkMode();
+    }
+  });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -139,12 +150,20 @@ export function Torso3DPage() {
       }
     }
 
+    // A new viewer always starts dark.
+    viewerDarkRef.current = true;
+    syncViewerTheme(viewer);
+
     return () => {
       stopPlayback();
       viewer.destroy();
       viewerRef.current = null;
     };
   }, [applySpatialPosition, stopPlayback]);
+
+  useEffect(() => {
+    if (viewerRef.current) syncViewerTheme(viewerRef.current);
+  }, [isDarkMode]);
 
   const handleTogglePinDrop = useCallback(() => {
     const viewer = viewerRef.current;
@@ -793,8 +812,7 @@ export function Torso3DPage() {
             title="Toggle Dark/Light Mode"
             aria-label="Toggle Theme"
             onClick={() => {
-              const viewer = viewerRef.current;
-              if (viewer) setIsDarkMode(viewer.toggleDarkMode());
+              setThemePreference(isDarkMode ? 'light' : 'dark');
             }}
           >
             {isDarkMode ? '🌙' : '🔆'}

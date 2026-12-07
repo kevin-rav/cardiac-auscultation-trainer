@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTorsoAudioStore } from '@/store';
+import { useThemeStore, useTorsoAudioStore } from '@/store';
 import { Torso3DPage } from './Torso3DPage';
 
 const selectAuscultationPointMock = vi.fn();
@@ -10,6 +10,9 @@ const destroyMock = vi.fn();
 const togglePinDropMock = vi.fn(() => false);
 const toggleStethoscopeModeMock = vi.fn(() => false);
 const toggleWireframeMock = vi.fn(() => true);
+// Mirrors the real viewer: it starts dark and each toggle flips it.
+let viewerIsDark = true;
+const toggleDarkModeMock = vi.fn(() => (viewerIsDark = !viewerIsDark));
 
 vi.mock('../../../test-3d/test-3d', () => ({
   DEFAULT_MODEL_URL: '/Auscultation_Torso_v1.glb',
@@ -23,7 +26,7 @@ vi.mock('../../../test-3d/test-3d', () => ({
     toggleWireframe = toggleWireframeMock;
     toggleAutoRotate = vi.fn(() => true);
     toggleRotationLock = vi.fn(() => true);
-    toggleDarkMode = vi.fn(() => false);
+    toggleDarkMode = toggleDarkModeMock;
     destroy = destroyMock;
   },
 }));
@@ -31,6 +34,8 @@ vi.mock('../../../test-3d/test-3d', () => ({
 describe('Torso3DPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    viewerIsDark = true;
+    useThemeStore.setState({ preference: 'light' });
     useTorsoAudioStore.setState({
       isPlaying: false,
       soundSetId: 'normal-s1-s2',
@@ -87,5 +92,36 @@ describe('Torso3DPage', () => {
       target: { value: '50' },
     });
     expect(useTorsoAudioStore.getState().volume).toBe(50);
+  });
+
+  describe('app theme', () => {
+    it('turns the dark-starting viewer light when the app is light', () => {
+      render(<Torso3DPage />);
+      expect(toggleDarkModeMock).toHaveBeenCalledOnce();
+      expect(viewerIsDark).toBe(false);
+      expect(screen.getByTestId('torso-3d-page').className).not.toMatch(/(^|\s)dark(\s|$)/);
+    });
+
+    it('follows the header theme switch', () => {
+      render(<Torso3DPage />);
+      act(() => {
+        useThemeStore.getState().setPreference('dark');
+      });
+      expect(viewerIsDark).toBe(true);
+      expect(screen.getByTestId('torso-3d-page').className).toMatch(/(^|\s)dark(\s|$)/);
+    });
+
+    it('leaves a dark viewer alone when the app is dark', () => {
+      useThemeStore.setState({ preference: 'dark' });
+      render(<Torso3DPage />);
+      expect(toggleDarkModeMock).not.toHaveBeenCalled();
+    });
+
+    it('switches the whole app theme from its own dock button', () => {
+      render(<Torso3DPage />);
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle Theme' }));
+      expect(useThemeStore.getState().preference).toBe('dark');
+      expect(viewerIsDark).toBe(true);
+    });
   });
 });
