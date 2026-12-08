@@ -70,8 +70,9 @@ all Three.js scene objects, event listeners, and animation frames.
 
 `Torso3DViewer` (`test-3d/test-3d.ts`) initializes:
 
-- **Scene**: `THREE.Scene` with background `0x121212` (dark mode, default) or `0xf4f4f5` (light
-  mode).
+- **Scene**: `THREE.Scene` with background `0x121212` (dark mode) or `0xf4f4f5` (light mode). The
+  viewer starts dark; `Torso3DPage` then matches it to the app-wide theme (`useIsDark`) by calling
+  `toggleDarkMode()` when they differ.
 - **Camera**: `THREE.PerspectiveCamera(65, aspect, 0.1, 1000)` positioned at `(0, 0, 5.8)`.
 - **Renderer**: `THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' })`,
   pixel ratio capped at `Math.min(window.devicePixelRatio, 2)`, and `PCFSoftShadowMap` shadows
@@ -308,7 +309,8 @@ Served at `/3d` and `/torso` (`src/App.tsx`):
 - **Clinical Information Card** (bottom-right, collapsible/closable): Shows anatomical landmark,
   auscultatory acoustics, clinical highlights, and primary pathology for `selectedPoint`.
 - **Bottom Controls Dock**: The 4 valve preset buttons plus toggles for Pin Drop, Stethoscope Drag,
-  Clinical Info, Reset Camera, Auto-Rotate, Rotation Lock, Wireframe, and Dark/Light mode.
+  Clinical Info, Reset Camera, Auto-Rotate, Rotation Lock, Wireframe, and Dark/Light mode (which
+  switches the app-wide theme, the same as the header's theme switch).
 - **Keyboard Shortcuts** (ignored when modifier keys are held or focus is inside `<input>`,
   `<textarea>`, or `<select>`):
 
